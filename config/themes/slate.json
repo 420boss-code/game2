@@ -1,0 +1,23 @@
+{
+  "id": "slate",
+  "name": "Slate",
+  "price": null,
+  "tokens": {
+    "housing": "#222a32",
+    "board": "#2c3640",
+    "cell": "#3a4652",
+    "cellLine": "#222a32",
+    "tile": "#eef1f4",
+    "tileEdge": "#b8c1ca",
+    "tileInk": "#1b232c",
+    "wildInk": "#c0503f",
+    "fresh": "#7cc7ff",
+    "ghost": "rgba(124,199,255,.45)",
+    "L2": "#4f8a9c",
+    "L3": "#2f6280",
+    "W2": "#c3964f",
+    "W3": "#b1524a",
+    "start": "#c3964f",
+    "premiumInk": "#f1f4f7"
+  }
+}

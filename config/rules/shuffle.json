@@ -1,0 +1,20 @@
+{
+  "id": "shuffle",
+  "name": "Shuffle",
+  "description": "Premium squares are rearranged at random every game – same counts, new map.",
+  "board": "meridian-15",
+  "tileset": "standard-en",
+  "dictionary": "enable",
+  "rackSize": 7,
+  "minWordLength": 2,
+  "fullRackBonus": 40,
+  "maxScorelessTurns": 6,
+  "turnLimit": null,
+  "exchangeMinBag": 7,
+  "endgame": {
+    "goOutGainsOpponentRacks": true,
+    "subtractOwnRack": true
+  },
+  "icon": "shuffle",
+  "shuffleBoard": true
+}

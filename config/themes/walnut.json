@@ -1,0 +1,23 @@
+{
+  "id": "walnut",
+  "name": "Walnut",
+  "price": null,
+  "tokens": {
+    "housing": "#3a2a1f",
+    "board": "#4a3526",
+    "cell": "#6b4c35",
+    "cellLine": "#3a2a1f",
+    "tile": "#f2e4c4",
+    "tileEdge": "#c7aa76",
+    "tileInk": "#2b1d12",
+    "wildInk": "#a3402d",
+    "fresh": "#ffcf6e",
+    "ghost": "rgba(255,207,110,.5)",
+    "L2": "#6f8f7e",
+    "L3": "#3f6a78",
+    "W2": "#b5853b",
+    "W3": "#9b4330",
+    "start": "#b5853b",
+    "premiumInk": "#f7efe0"
+  }
+}

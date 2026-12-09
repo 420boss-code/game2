@@ -1,0 +1,21 @@
+{
+  "id": "midnight",
+  "name": "Midnight",
+  "description": "Graphite and amber. Calm, dense, made for long sessions.",
+  "boardTheme": "slate",
+  "dark": true,
+  "tokens": {
+    "bg": "#16191d",
+    "side": "#111316",
+    "surface": "#1e2227",
+    "surface2": "#262b31",
+    "line": "#30363d",
+    "ink": "#e9ebee",
+    "muted": "#98a1ab",
+    "accent": "#e3a33b",
+    "accentInk": "#1a1204",
+    "good": "#64c48c",
+    "bad": "#ef7a6a",
+    "hover": "#2b3138"
+  }
+}

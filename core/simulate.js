@@ -1,5 +1,5 @@
 // Headless bot-vs-bot simulation and league runner. No DOM; runs in browsers, workers or Node.
-import { createGame, applyAction } from './game.js';
+import { createGame, applyAction, outcomeFor } from './game.js';
 import { chooseBotAction } from './bot.js';
 import { updateElo } from './elo.js';
 import { makeRng } from './rng.js';
@@ -17,8 +17,7 @@ export function playBotGame(botA, botB, ctx, seed) {
 }
 
 export function recordResult(a, b, state, k = 24) {
-  const [sa, sb] = [state.players[0].score, state.players[1].score];
-  const scoreA = sa > sb ? 1 : sa < sb ? 0 : 0.5;
+  const scoreA = outcomeFor(state, 0);
   [a.rating, b.rating] = updateElo(a.rating, b.rating, scoreA, k);
   a.games++; b.games++;
   if (scoreA === 1) { a.wins++; b.losses++; } else if (scoreA === 0) { b.wins++; a.losses++; } else { a.draws++; b.draws++; }

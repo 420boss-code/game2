@@ -9,3 +9,5 @@ export * from './game.js';
 export * from './bot.js';
 export * from './elo.js';
 export * from './simulate.js';
+export * from './review.js';
+export * from './puzzle.js';

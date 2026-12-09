@@ -1,0 +1,21 @@
+{
+  "id": "daylight",
+  "name": "Daylight",
+  "description": "Light, crisp and neutral, with a confident blue.",
+  "boardTheme": "paper",
+  "dark": false,
+  "tokens": {
+    "bg": "#f2f3f5",
+    "side": "#ffffff",
+    "surface": "#ffffff",
+    "surface2": "#f6f7f9",
+    "line": "#e1e4e8",
+    "ink": "#14181d",
+    "muted": "#5c6670",
+    "accent": "#2458e6",
+    "accentInk": "#ffffff",
+    "good": "#1d8a55",
+    "bad": "#c8382b",
+    "hover": "#eef1f5"
+  }
+}

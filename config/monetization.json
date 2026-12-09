@@ -5,9 +5,22 @@
     "enabled": false,
     "showReservedSlots": true,
     "slots": {
-      "banner-top": { "type": "banner", "size": "728x90" },
-      "sidebar": { "type": "rectangle", "size": "300x250" },
-      "interstitial-game-end": { "type": "interstitial", "frequencyGames": 3 }
+      "banner-top": {
+        "type": "banner",
+        "size": "728x90"
+      },
+      "sidebar": {
+        "type": "rectangle",
+        "size": "300x250"
+      },
+      "interstitial-game-end": {
+        "type": "interstitial",
+        "frequencyGames": 3
+      },
+      "lobby-banner": {
+        "type": "banner",
+        "size": "728x90"
+      }
     }
   },
   "pro": {
@@ -17,12 +30,33 @@
     "unlocksAllThemes": true,
     "unlimitedHints": true
   },
-  "hints": { "enabled": true, "freePerGame": null },
-  "powerUps": {
-    "hint":        { "enabled": true,  "label": "Hint",        "description": "Shows the highest-scoring move." },
-    "tileTracker": { "enabled": true,  "label": "Tile tracker", "description": "Shows which tiles are still unseen." },
-    "freeSwap":    { "enabled": false, "label": "Free swap",   "description": "Exchange without losing your turn." },
-    "peek":        { "enabled": false, "label": "Peek",        "description": "See the next tile in the bag." }
+  "hints": {
+    "enabled": true,
+    "freePerGame": null
   },
-  "themes": { "storeEnabled": false }
+  "powerUps": {
+    "hint": {
+      "enabled": true,
+      "label": "Hint",
+      "description": "Shows the highest-scoring move."
+    },
+    "tileTracker": {
+      "enabled": true,
+      "label": "Tile tracker",
+      "description": "Shows which tiles are still unseen."
+    },
+    "freeSwap": {
+      "enabled": false,
+      "label": "Free swap",
+      "description": "Exchange without losing your turn."
+    },
+    "peek": {
+      "enabled": false,
+      "label": "Peek",
+      "description": "See the next tile in the bag."
+    }
+  },
+  "themes": {
+    "storeEnabled": false
+  }
 }

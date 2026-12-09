@@ -1,0 +1,19 @@
+{
+  "id": "wildfire",
+  "name": "Wildfire",
+  "description": "Four wild tiles instead of two, and a smaller full-rack bonus.",
+  "board": "meridian-15",
+  "tileset": "wildfire-en",
+  "dictionary": "enable",
+  "rackSize": 7,
+  "minWordLength": 2,
+  "fullRackBonus": 30,
+  "maxScorelessTurns": 6,
+  "turnLimit": null,
+  "exchangeMinBag": 7,
+  "endgame": {
+    "goOutGainsOpponentRacks": true,
+    "subtractOwnRack": true
+  },
+  "icon": "wildfire"
+}
