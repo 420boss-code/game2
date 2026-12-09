@@ -1,0 +1,34 @@
+{
+  "_note": "Coin economy. Coins are earned by playing or bought in packs (real-money packs are switched off). Cosmetics bought with coins are rentals that expire and reset to the default look.",
+  "currency": { "name": "coins", "singular": "coin", "symbol": "◆" },
+  "dailyCap": 600,
+  "multipliers": { "pro": 1 },
+  "earn": {
+    "welcome":       { "label": "Welcome gift",          "coins": 300, "once": true },
+    "dailyLogin":    { "label": "Daily visit",           "coins": 40,  "oncePerDay": true },
+    "win":           { "label": "Win",                   "coins": { "bullet": 15, "blitz": 30, "rapid": 45, "classical": 60, "untimed": 25 }, "capped": true },
+    "draw":          { "label": "Draw",                  "coins": { "bullet": 8,  "blitz": 15, "rapid": 22, "classical": 30, "untimed": 12 }, "capped": true },
+    "loss":          { "label": "Game played",           "coins": { "bullet": 3,  "blitz": 6,  "rapid": 9,  "classical": 12, "untimed": 5 },  "capped": true },
+    "firstWinOfDay": { "label": "First win of the day",  "coins": 75,  "oncePerDay": true },
+    "puzzleSolved":  { "label": "Puzzle solved",         "coins": 10,  "capped": true },
+    "dailyPuzzle":   { "label": "Daily puzzle solved",   "coins": 60,  "oncePerDay": true }
+  },
+  "prices": { "common": 120, "rare": 240, "epic": 450 },
+  "rental": {
+    "_note": "How long a bought cosmetic lasts before it resets. null would make it permanent.",
+    "defaultHours": 72,
+    "hoursByRarity": { "common": 48, "rare": 72, "epic": 120 },
+    "autoEquip": true
+  },
+  "shop": { "size": 8, "resetHours": 24, "seed": 7177 },
+  "coinPacks": {
+    "_note": "Bought with real money through the provider in ui/monetization.js. Off until a payment provider and a server-side ledger exist.",
+    "enabled": false,
+    "items": [
+      { "id": "pouch",  "name": "Pouch",  "coins": 500,  "bonus": 0,    "productId": "letterfield_coins_500",  "priceLabel": "£0.99" },
+      { "id": "satchel","name": "Satchel","coins": 1200, "bonus": 150,  "productId": "letterfield_coins_1200", "priceLabel": "£1.99" },
+      { "id": "chest",  "name": "Chest",  "coins": 2600, "bonus": 500,  "productId": "letterfield_coins_2600", "priceLabel": "£3.99" },
+      { "id": "vault",  "name": "Vault",  "coins": 6000, "bonus": 1500, "productId": "letterfield_coins_6000", "priceLabel": "£7.99" }
+    ]
+  }
+}

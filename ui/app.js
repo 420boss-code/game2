@@ -17,6 +17,7 @@ import * as Fx from './anim.js';
     roster: [], me: null, settings: null, history: [], ctxCache: {},
     sessions: { play: null, watch: null, puzzles: null, review: null }, cur: null, route: 'play',
     sim: { running: false, stop: false },
+    econ: null, cat: null, wallet: null, look: { vars: {}, text: {} }, shopPeriod: null,
   };
 
   // ---------- loading ----------
@@ -48,13 +49,22 @@ import * as Fx from './anim.js';
   const save = {
     roster: () => storage.set('roster', S.roster), me: () => storage.set('me', S.me),
     settings: () => storage.set('settings', S.settings), history: () => storage.set('history', S.history),
+    wallet: () => storage.set('wallet', S.wallet),
   };
   const botById = (id) => S.roster.find((b) => b.id === id);
   const tcById = (id) => S.tcs.controls.find((t) => t.id === id) || S.tcs.controls[1];
   const initials = (n) => n.replace(/[^A-Za-z]/g, '').slice(0, 2).replace(/^./, (c) => c.toUpperCase());
   const avatar = (bot, sm = false) => bot
     ? `<span class="av${sm ? ' sm' : ''}" style="background:hsl(${bot.hue} 42% 42%)">${esc(initials(bot.name))}</span>`
-    : `<span class="av${sm ? ' sm' : ''}" style="background:var(--accent);color:var(--accentInk)">Y</span>`;
+    : `<span class="av me${sm ? ' sm' : ''}">Y</span>`;
+  const myTitle = () => (S.look.text.title ? `<span class="title-tag">${esc(S.look.text.title)}</span>` : '');
+  const myName = (label = 'You') => `<span class="me-name">${esc(label)}</span>${myTitle()}`;
+  const coinsHTML = (n) => `<span class="coin">${S.econ?.currency.symbol || ''}</span>${typeof n === 'number' ? n.toLocaleString('en-GB') : esc(n)}`;
+  const fmtLeft = (ms) => {
+    if (ms == null) return 'Permanent';
+    const m = Math.max(0, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+    return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
+  };
   const fmtClock = (ms) => {
     ms = Math.max(0, ms);
     if (ms < 10000) return `0:0${(ms / 1000).toFixed(1)}`;
@@ -75,6 +85,9 @@ import * as Fx from './anim.js';
       loadJSON('config/timecontrols.json'),
       loadJSON('config/monetization.json'),
     ]);
+    const [econ, cosmetics] = await Promise.all([loadJSON(m.economy.config), loadJSON(m.economy.cosmetics)]);
+    S.econ = econ;
+    S.cat = E.indexCatalogue(cosmetics);
     for (const x of modes) S.modes[x.id] = x;
     for (const x of boards) S.boards[x.id] = x;
     for (const x of tilesets) S.tilesets[x.id] = x;
@@ -92,7 +105,11 @@ import * as Fx from './anim.js';
     for (const c of CATS) { S.me.ratings[c] ??= Math.round(oldMe.rating || 1200); S.me.games[c] ??= 0; }
     delete S.me.rating;
     S.history = storage.get('history', []);
-    save.roster(); save.me();
+    S.wallet = E.normaliseWallet(storage.get('wallet'));
+    E.purgeExpired(S.wallet, S.cat, Date.now());
+    const gifts = ['welcome', 'dailyLogin'].map((r) => earn(r)).filter((x) => x.ok);
+    save.roster(); save.me(); save.wallet();
+    if (gifts.length) toast(gifts.map((g) => `${g.label}: +${g.amount} ${S.econ.currency.name}`).join(' · '));
 
     applySkin(S.settings.skin);
     Fx.setAnimations(S.settings.animations !== false);
@@ -129,19 +146,25 @@ import * as Fx from './anim.js';
     const light = forced ? forced === 'light' : matchMedia('(prefers-color-scheme: light)').matches;
     return S.skins[light ? 'daylight' : 'midnight'];
   }
-  function applySkin(id) {
-    const skin = resolveSkin(id);
+  // Site skin, then board theme, then equipped cosmetics: later layers win. Properties a layer no longer sets are removed.
+  const painted = new Set();
+  function paint() {
+    const skin = resolveSkin(S.settings.skin);
+    const theme = S.themes[S.settings.theme || skin.boardTheme] || S.themes.harbour;
+    S.look = S.wallet ? E.equippedLook(S.wallet, S.cat, Date.now()) : { vars: {}, text: {} };
+    const vars = { ...skin.tokens, ...theme.tokens, ...S.look.vars };
     const root = document.documentElement.style;
-    for (const [k, v] of Object.entries(skin.tokens)) root.setProperty(`--${k}`, v);
+    for (const k of painted) if (!(k in vars)) root.removeProperty(`--${k}`);
+    painted.clear();
+    for (const [k, v] of Object.entries(vars)) { root.setProperty(`--${k}`, v); painted.add(k); }
     root.setProperty('color-scheme', skin.dark ? 'dark' : 'light');
-    applyBoardTheme(S.settings.theme || skin.boardTheme, false);
-    document.querySelectorAll('#skin-list .opt').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.id === (id || 'auto'))));
+    document.querySelectorAll('#skin-list .opt').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.id === (S.settings.skin || 'auto'))));
+    document.querySelectorAll('#theme-list .opt, #store-themes .opt').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.id === theme.id)));
   }
-  function applyBoardTheme(id, remember = true) {
-    const t = S.themes[id] || S.themes.harbour;
-    for (const [k, v] of Object.entries(t.tokens)) document.documentElement.style.setProperty(`--${k}`, v);
-    if (remember) { S.settings.theme = t.id; save.settings(); }
-    document.querySelectorAll('#theme-list .opt, #store-themes .opt').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.id === t.id)));
+  function applySkin() { paint(); }
+  function applyBoardTheme(id) {
+    S.settings.theme = (S.themes[id] || S.themes.harbour).id; save.settings();
+    paint();
   }
   new MutationObserver(() => { if (!S.settings?.skin && S.skins.midnight) applySkin(null); }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
@@ -156,7 +179,7 @@ import * as Fx from './anim.js';
     if (tv && name !== 'watch' && !tv.paused) pause(tv, true);
 
     if (name === 'leaderboard') { renderLeaderboard(); $('view-leaderboard').hidden = false; return; }
-    if (name === 'store') { $('view-store').hidden = false; return; }
+    if (name === 'store') { renderStore(); $('view-store').hidden = false; return; }
     if (name === 'prefs') { $('view-prefs').hidden = false; return; }
     if (!S.dict) { // engine not ready: show the lobby with a loading note
       $('view-lobby').hidden = false; return;
@@ -316,6 +339,7 @@ import * as Fx from './anim.js';
       S.me.games[cat]++; bot.games++;
       if (out === 1) { S.me.wins++; bot.losses++; } else if (out === 0) { S.me.losses++; bot.wins++; } else { S.me.draws++; bot.draws++; }
       G.delta = S.me.ratings[cat] - G.myRatingBefore;
+      G.coins = [earn(out === 1 ? 'win' : out === 0 ? 'loss' : 'draw', cat), out === 1 ? earn('firstWinOfDay') : null].filter((x) => x?.ok);
       S.history.unshift({
         id: Date.now(), ts: Date.now(), variant: G.variant, tcId: G.tc.id, boardSeed: G.boardSeed, humanIdx: G.humanIdx,
         players: g.players.map((p, i) => (i === G.humanIdx ? { name: 'You', rating: G.myRatingBefore, bot: false } : { name: bot.name, rating: Math.round(G.botRatingBefore), hue: bot.hue, bot: true })),
@@ -323,7 +347,7 @@ import * as Fx from './anim.js';
         log: g.log.map(({ best, ...ev }) => (best ? { ...ev, best: { word: best.word, score: best.score } } : ev)),
       });
       S.history.length = Math.min(S.history.length, HISTORY_MAX);
-      save.me(); save.roster(); save.history();
+      save.me(); save.roster(); save.history(); save.wallet();
       renderSideMe();
       G.status = out === 1 ? 'You won.' : out === 0 ? `${esc(bot.name)} won.` : 'Draw.';
       if (G === S.cur) render(G, false);
@@ -354,7 +378,15 @@ import * as Fx from './anim.js';
     return r;
   }
 
+  let slowTick = 0;
   function tick() {
+    if (++slowTick % 10 === 0) {
+      if (slowTick % 50 === 0) checkExpiry();
+      if (S.route === 'store' && S.wallet) {
+        const shop = E.shopPeriod(S.econ, Date.now());
+        if (shop.period !== S.shopPeriod) renderStore(); else $('shop-reset').textContent = `New items in ${fmtLeft(shop.endsAt - Date.now())}`;
+      }
+    }
     for (const G of [S.sessions.play, S.sessions.watch]) {
       if (!G || G.game.over || !G.game.clock || G.paused) continue;
       if (remainingFor(G, G.game.current) <= 0) { clearTimeout(G.timer); afterAction(G, E.flag(G.game, G.game.current).event); }
@@ -433,13 +465,14 @@ import * as Fx from './anim.js';
     if (G.kind === 'puzzle') {
       return i === 0
         ? `<div class="who"><span class="av" style="background:var(--surface2);color:var(--ink)">P</span><span class="nm">Puzzle ${G.puzzle.seed % 100000}<span class="rt">(${G.puzzle.rating})</span></span></div>`
-        : `<div class="who">${avatar(null)}<span class="nm">You<span class="rt">(${S.me.ratings.puzzle})</span></span></div>`;
+        : `<div class="who">${avatar(null)}<span class="nm">${myName()}<span class="rt">(${S.me.ratings.puzzle})</span></span></div>`;
     }
     const p = G.game.players[i], bot = G.bots[i];
     const rating = bot ? Math.round(bot.rating) : (G.kind === 'review' ? G.entry.players[i].rating : S.me.ratings[G.tc?.category || 'untimed']);
     const turn = !G.game.over && G.game.current === i;
     const clock = G.game.clock ? `<span class="clock" data-i="${i}">${fmtClock(remainingFor(G, i))}</span>` : '';
-    return `<div class="who">${avatar(bot)}<span class="nm">${esc(p.name)}<span class="rt">(${rating})</span></span></div><span class="pts" data-i="${i}">${G.shown[i]}</span>${clock}`;
+    const nm = bot ? esc(p.name) : G.kind === 'review' ? `<span class="me-name">You</span>` : myName();
+    return `<div class="who">${avatar(bot)}<span class="nm">${nm}<span class="rt">(${rating})</span></span></div><span class="pts" data-i="${i}">${G.shown[i]}</span>${clock}`;
   }
 
   function renderBars(G) {
@@ -519,7 +552,7 @@ import * as Fx from './anim.js';
     const scores = G.game.players.map((p) => p.score).join(' – ');
     const acc = accRow(G, 0) + accRow(G, 1);
     const table = acc ? `<table class="acc"><tr><th>Player</th><th>Accuracy</th><th title="Inaccuracies">?!</th><th title="Mistakes">?</th><th title="Blunders">??</th></tr>${acc}</table>` : '';
-    box.innerHTML = `${head}<div class="sub">${esc(reason)} · ${scores}</div>${table}`;
+    box.innerHTML = `${head}<div class="sub">${esc(reason)} · ${scores}</div>${coinLine(G)}${table}`;
   }
 
   function renderPuzzleBox(G) {
@@ -528,6 +561,7 @@ import * as Fx from './anim.js';
     box.hidden = false;
     const pz = G.puzzle;
     let html = `<div style="color:var(--muted)">Puzzle rating</div><div class="big">${S.me.ratings.puzzle}${G.delta != null ? ` <span class="delta ${G.delta >= 0 ? 'up' : 'down'}">${G.delta >= 0 ? '+' : ''}${G.delta}</span>` : ''}</div>`;
+    html += coinLine(G);
     if (G.solved != null) html += `<table class="acc"><tr><th>Top plays</th><th>Score</th></tr>${pz.top.map((t) => `<tr><td>${esc(t.word)}</td><td>${t.score}</td></tr>`).join('')}</table>`;
     box.innerHTML = html;
   }
@@ -568,7 +602,9 @@ import * as Fx from './anim.js';
   // ---------- lobby, leaderboard, store, prefs ----------
   function renderSideMe() {
     const r = S.me.ratings;
-    $('side-me').innerHTML = `<b>You</b>${['bullet', 'blitz', 'rapid', 'puzzle'].map((c) => `<div class="rr"><span>${S.tcs.categories[c]}</span><span>${r[c]}</span></div>`).join('')}`;
+    $('coin-chip').innerHTML = coinsHTML(S.wallet.coins);
+    $('coin-chip').title = `${S.wallet.coins} ${S.econ.currency.name}`;
+    $('side-me').innerHTML = `<b>${myName()}</b>${['bullet', 'blitz', 'rapid', 'puzzle'].map((c) => `<div class="rr"><span>${S.tcs.categories[c]}</span><span>${r[c]}</span></div>`).join('')}`;
   }
 
   function renderLobby() {
@@ -601,14 +637,103 @@ import * as Fx from './anim.js';
     const body = $('leaderboard').tBodies[0];
     Fx.flip(body, 'tr', (el) => el.dataset.id, () => {
       body.innerHTML = rows.map((x, i) => {
-        if (x.me) return `<tr class="me" data-id="me"><td>${i + 1}</td><td><span class="who">${avatar(null, true)}You <span style="color:var(--muted);font-weight:400">${esc(S.tcs.categories[meCat])}</span></span></td><td class="n">${x.r}</td><td class="n">–</td><td class="n">${S.me.games[meCat]}</td><td class="n">${S.me.wins}–${S.me.losses}–${S.me.draws}</td></tr>`;
+        if (x.me) return `<tr class="me" data-id="me"><td>${i + 1}</td><td><span class="who">${avatar(null, true)}${myName()} <span style="color:var(--muted);font-weight:400">${esc(S.tcs.categories[meCat])}</span></span></td><td class="n">${x.r}</td><td class="n">–</td><td class="n">${S.me.games[meCat]}</td><td class="n">${S.me.wins}–${S.me.losses}–${S.me.draws}</td></tr>`;
         const b = x.b, d = Math.round(b.rating - b.strength);
         return `<tr data-id="${esc(b.id)}"><td>${i + 1}</td><td><span class="who">${avatar(b, true)}${esc(b.name)}</span></td><td class="n">${Math.round(b.rating)}${d ? `<span class="dl ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</td><td class="n">${b.strength}</td><td class="n">${b.games}</td><td class="n">${b.wins}–${b.losses}–${b.draws}</td></tr>`;
       }).join('');
     });
   }
 
+  // ---------- coins and cosmetics ----------
+  function earn(reason, category) {
+    const res = E.award(S.wallet, S.econ, reason, { now: Date.now(), day: todaySeed(), category, pro: S.monet.isPro() && !S.monet.config.everythingFree });
+    return res.ok ? res : { ...res, reason };
+  }
+  function coinLine(G) {
+    if (!G.coins?.length) return '';
+    const total = G.coins.reduce((a, c) => a + c.amount, 0);
+    return `<div class="coins-won">${coinsHTML(`+${total}`)} <span>${G.coins.map((c) => `${esc(c.label)} ${c.amount}`).join(' · ')}</span></div>`;
+  }
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg; el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 5000);
+  }
+  // Rentals that run out are removed and their slots reset; called on a timer.
+  function checkExpiry() {
+    if (!S.wallet) return;
+    const gone = E.purgeExpired(S.wallet, S.cat, Date.now());
+    if (!gone.length) return;
+    save.wallet(); paint(); renderSideMe();
+    if (S.route === 'store') renderStore();
+    if (S.cur) renderBars(S.cur);
+    const names = gone.map((id) => S.cat.byId.get(id)?.name || id);
+    toast(`${names.join(', ')} expired. ${gone.length > 1 ? 'Those slots are' : 'That slot is'} back to the default look.`);
+  }
+
+  const RARITY = { common: 'Common', rare: 'Rare', epic: 'Epic' };
+  const styleVars = (vars = {}) => Object.entries(vars).map(([k, v]) => `--${k}:${v}`).join(';');
+  function previewHTML(item) {
+    const slot = S.cat.slotById.get(item.slot);
+    const st = esc(styleVars(item.vars));
+    const tiles = (w) => [...w].map((c) => `<span class="pv-tile">${c}<sub>${S.tilesets['standard-en'].tiles[c]?.value ?? ''}</sub></span>`).join('');
+    let body;
+    if (slot.group === 'Tiles') body = `<div class="pv-rack">${tiles('WORD')}</div>`;
+    else if (slot.group === 'Board') body = `<div class="pv-board"><i></i><i data-k="L2"></i><i data-k="L3"></i><i data-k="start"></i><i data-k="W2"></i><i data-k="W3"></i><i class="pv-last"><span class="pv-tile">A</span></i><i><span class="pv-tile pv-pend">T</span></i><i class="pv-ghost" data-g="E"></i><i></i></div>`;
+    else if (slot.group === 'Table') body = `<div class="pv-table"><span class="clock on">4:32</span><span class="clock on low">0:08.4</span><div class="pv-rack sm">${tiles('ABC')}</div></div>`;
+    else if (slot.group === 'Profile') body = `<div class="pv-prof"><span class="av me">Y</span><span class="me-name">You</span>${item.text ? `<span class="title-tag">${esc(item.text)}</span>` : S.look.text.title && item.slot !== 'title' ? myTitle() : ''}</div>`;
+    else body = `<div class="pv-site"><span class="btn primary">Play</span><span class="chip" aria-checked="true">Blitz</span></div>`;
+    return `<div class="pv" style="${st}">${body}</div>`;
+  }
+
+  function itemCard(item, now) {
+    const w = S.wallet, price = E.priceOf(item, S.econ), slot = S.cat.slotById.get(item.slot);
+    const own = E.isOwned(w, item.id, now), on = w.equipped[item.slot] === item.id;
+    const hours = item.hours ?? S.econ.rental.hoursByRarity[item.rarity] ?? S.econ.rental.defaultHours;
+    let btn;
+    if (on) btn = `<button class="btn" data-unequip="${esc(item.slot)}">Equipped · ${fmtLeft(w.owned[item.id].expiresAt - now)}</button>`;
+    else if (own) btn = `<button class="btn primary" data-equip="${esc(item.id)}">Equip · ${fmtLeft(w.owned[item.id].expiresAt - now)} left</button>`;
+    else btn = `<button class="btn primary" data-buy="${esc(item.id)}" ${w.coins < price ? 'disabled' : ''}>${coinsHTML(price)}</button>`;
+    return `<div class="item r-${esc(item.rarity)}">${previewHTML(item)}<div class="item-meta"><div class="tn">${esc(item.name)}</div><div class="tp">${esc(slot.name)} · ${RARITY[item.rarity] || ''} · ${hours == null ? 'permanent' : `${hours} h`}</div></div>${btn}</div>`;
+  }
+
   function renderStore() {
+    if (!S.wallet) return;
+    const now = Date.now(), w = S.wallet, cur = S.econ.currency;
+    const shop = E.shopFor(S.cat, S.econ, now);
+    S.shopPeriod = shop.period;
+    $('wallet-card').innerHTML = `<div><div class="wallet-bal">${coinsHTML(w.coins)}</div><div class="tp">${esc(cur.name[0].toUpperCase() + cur.name.slice(1))} · earned ${w.lifetime.earned.toLocaleString('en-GB')} · spent ${w.lifetime.spent.toLocaleString('en-GB')}</div></div><div class="tp">Today: ${w.today.day === todaySeed() ? w.today.earned : 0} of ${S.econ.dailyCap} from games and puzzles</div>`;
+    $('shop-reset').textContent = `New items in ${fmtLeft(shop.endsAt - now)}`;
+    $('shop-items').innerHTML = shop.items.map((id) => itemCard(S.cat.byId.get(id), now)).join('');
+    $('shop-bundles').innerHTML = shop.bundles.map((id) => {
+      const b = S.cat.bundleById.get(id);
+      const worth = b.items.reduce((a, x) => a + E.priceOf(S.cat.byId.get(x), S.econ), 0);
+      return `<div class="bundle"><div class="bundle-head"><div><div class="tn">${esc(b.name)}</div><div class="tp">${esc(b.description)}</div></div><div class="tp">${b.items.length} items · ${b.hours} h${b.always ? '' : ' · featured today'}</div></div>
+        <div class="bundle-items">${b.items.map((x) => { const it = S.cat.byId.get(x); return `<div class="bi">${previewHTML(it)}<span>${esc(it.name)}<small>${esc(S.cat.slotById.get(it.slot).name)}</small></span></div>`; }).join('')}</div>
+        <div class="bundle-foot"><span class="tp"><s>${coinsHTML(worth)}</s> separately</span><button class="btn primary" data-bundle="${esc(b.id)}" ${w.coins < b.price ? 'disabled' : ''}>${coinsHTML(b.price)}</button></div></div>`;
+    }).join('');
+    // The twenty customisation slots and what fills each one now.
+    const owned = (slot) => S.cat.items.filter((it) => it.slot === slot && E.isOwned(w, it.id, now));
+    $('look-count').textContent = `${Object.keys(w.equipped).length} of ${S.cat.slots.length} customised`;
+    let group = '';
+    $('look-table').innerHTML = `<thead><tr><th>Slot</th><th>Equipped</th><th class="n">Resets in</th></tr></thead><tbody>${S.cat.slots.map((sl) => {
+      const id = w.equipped[sl.id], it = id && S.cat.byId.get(id), mine = owned(sl.id);
+      const head = sl.group !== group ? `<tr class="grp"><td colspan="3">${esc((group = sl.group))}</td></tr>` : '';
+      const sel = mine.length
+        ? `<select data-slot="${esc(sl.id)}" aria-label="${esc(sl.name)}"><option value="">Default</option>${mine.map((m) => `<option value="${esc(m.id)}" ${m.id === id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>`
+        : '<span class="tp">Default</span>';
+      return `${head}<tr><td>${esc(sl.name)}</td><td>${sel}</td><td class="n">${it ? fmtLeft(w.owned[id].expiresAt - now) : '–'}</td></tr>`;
+    }).join('')}</tbody>`;
+    $('earn-table').innerHTML = `<thead><tr><th>How</th><th class="n">${esc(cur.name[0].toUpperCase() + cur.name.slice(1))}</th><th>Limit</th></tr></thead><tbody>${Object.entries(S.econ.earn).map(([k, r]) => {
+      const amt = typeof r.coins === 'number' ? r.coins : CATS.filter((c) => r.coins[c] != null).map((c) => `${S.tcs.categories[c]} ${r.coins[c]}`).join(' · ');
+      return `<tr><td>${esc(r.label)}</td><td class="n">${esc(String(amt))}</td><td class="tp">${r.once ? 'Once' : r.oncePerDay ? 'Once a day' : 'Daily cap'}</td></tr>`;
+    }).join('')}</tbody>`;
+    const packsOn = S.econ.coinPacks.enabled;
+    $('coin-packs').innerHTML = S.econ.coinPacks.items.map((p) => `<div class="pack"><div class="tn">${esc(p.name)}</div><div class="wallet-bal">${coinsHTML(p.coins)}</div><div class="tp">${p.bonus ? `+${p.bonus} bonus` : '&nbsp;'}</div><button class="btn${packsOn ? ' primary' : ''}" data-pack="${esc(p.id)}">${packsOn ? esc(p.priceLabel) : 'Coming soon'}</button></div>`).join('');
+    $('ledger').innerHTML = w.ledger.slice(0, 12).map((e) => `<li><span>${esc(e.label || e.reason || e.id)}<small>${new Date(e.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${e.kind === 'expired' ? ' · reset to default' : ''}</small></span><span class="amt ${e.amount > 0 ? 'up' : e.amount < 0 ? 'down' : ''}">${e.amount ? `${e.amount > 0 ? '+' : ''}${e.amount}` : 'Expired'}</span></li>`).join('');
+
     const sw = ['cell', 'L2', 'L3', 'W2', 'W3'];
     const themes = Object.values(S.themes).map((t) => {
       const open = S.monet.themeUnlocked(t);
@@ -618,7 +743,40 @@ import * as Fx from './anim.js';
     $('theme-list').innerHTML = themes;
     $('powerup-list').innerHTML = Object.values(S.monet.config.powerUps).map((p) =>
       `<li><span>${esc(p.label)}<small>${esc(p.description)}</small></span><span class="badge${p.enabled ? ' on' : ''}">${p.enabled ? 'Free' : 'Coming soon'}</span></li>`).join('');
+    paint();
   }
+
+  $('view-store').addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    const now = Date.now();
+    let res = null;
+    if (b.dataset.buy) {
+      const it = S.cat.byId.get(b.dataset.buy);
+      if (!(await confirmBox(`Buy ${it.name}?`, `<p>${coinsHTML(E.priceOf(it, S.econ))} for ${S.cat.slotById.get(it.slot).name.toLowerCase()}. It lasts ${it.hours ?? S.econ.rental.hoursByRarity[it.rarity]} hours, then resets to the default look.</p>`, 'Buy'))) return;
+      res = E.buyItem(S.wallet, S.cat, S.econ, it.id, Date.now());
+    } else if (b.dataset.bundle) {
+      const bd = S.cat.bundleById.get(b.dataset.bundle);
+      if (!(await confirmBox(`Buy ${bd.name}?`, `<p>${coinsHTML(bd.price)} for ${bd.items.length} items, each lasting ${bd.hours} hours. Everything in the bundle is listed; nothing is random.</p>`, 'Buy'))) return;
+      res = E.buyBundle(S.wallet, S.cat, S.econ, bd.id, Date.now());
+    } else if (b.dataset.equip) res = E.equip(S.wallet, S.cat, S.cat.byId.get(b.dataset.equip).slot, b.dataset.equip, now);
+    else if (b.dataset.unequip) res = E.equip(S.wallet, S.cat, b.dataset.unequip, null, now);
+    else if (b.dataset.pack) {
+      const pack = S.econ.coinPacks.items.find((p) => p.id === b.dataset.pack);
+      const pay = await S.monet.purchaseCoins(pack, S.econ.coinPacks.enabled);
+      if (pay.ok) res = E.creditPack(S.wallet, S.econ, pack.id, { now, receipt: pay.receipt });
+      else { showMsg('Coin packs', '<p>Coin packs are not on sale yet. Earn coins by playing games and solving puzzles.</p>'); return; }
+    }
+    if (!res) return;
+    if (!res.ok) { showMsg('Store', `<p>${esc(res.error)}</p>`); return; }
+    save.wallet(); renderStore(); renderSideMe();
+  });
+  $('look-table').addEventListener('change', (e) => {
+    const sel = e.target.closest('select[data-slot]');
+    if (!sel) return;
+    E.equip(S.wallet, S.cat, sel.dataset.slot, sel.value || null, Date.now());
+    save.wallet(); renderStore(); renderSideMe();
+  });
 
   function renderPrefs() {
     const prev = (s) => {
@@ -729,6 +887,8 @@ import * as Fx from './anim.js';
     G.delta = S.me.ratings.puzzle - before;
     save.me(); renderSideMe();
     if (G.daily) storage.set(`daily.${todaySeed()}`, { solved: G.solved, score });
+    G.coins = G.solved ? [earn('puzzleSolved'), G.daily ? earn('dailyPuzzle') : null].filter((x) => x?.ok) : [];
+    save.wallet(); renderSideMe();
     if (G.solved) {
       G.status = `<span class="ok">Correct. ${score} is the top score.</span>`;
       G.fresh = new Map(G.pending.map((p, k) => [p.row * G.ctx.spec.size + p.col, k]));

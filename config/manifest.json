@@ -38,5 +38,9 @@
     "harbour",
     "daylight"
   ],
-  "defaultSkin": "auto"
+  "defaultSkin": "auto",
+  "economy": {
+    "config": "config/economy.json",
+    "cosmetics": "config/cosmetics.json"
+  }
 }

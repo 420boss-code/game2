@@ -79,6 +79,17 @@ off automatically when the device asks for reduced motion. The engine never wait
 
 Purchases must be verified server-side before granting Pro in production.
 
+## Coins and cosmetics
+
+Coins are earned by playing or, later, bought in packs. They buy cosmetics, and every cosmetic is a rental that resets on its own.
+
+- **Engine:** `core/economy.js`, pure functions with the time passed in (`award`, `buyItem`, `buyBundle`, `equip`, `purgeExpired`, `shopFor`, `equippedLook`, `creditPack`). A server can run the same code against the same JSON.
+- **Rules:** `config/economy.json` sets what each result earns by time control, the once-a-day rewards, a daily cap on game and puzzle earnings, prices by rarity, rental length by rarity, the shop size and reset period, and the real-money coin packs (`enabled: false`).
+- **Catalogue:** `config/cosmetics.json` holds 20 customisation slots (tile face, edge, letter colour, shape and typeface; grid lines, plain and bonus squares, centre mark, last-move highlight, placing outline, hint ghost; rack, running clock, low-time clock; avatar frame and colour, name colour, title; site accent), 60 items and 5 fixed bundles. Each item sets CSS custom properties, so adding one needs no code.
+- **Automatic reset:** the daily shop reshuffles every 24 hours (UTC), with one featured bundle per day. Bought items last 48, 72 or 120 hours; buying again adds time. When time runs out, the item is removed and its slot falls back to the default look, checked on load and every few seconds.
+- **No random boxes:** bundles list their full contents and price before purchase. Paid random rewards attract gambling-style regulation in some places, so none are used.
+- **Before taking money:** coins here live in `localStorage`, which a player can edit. Real-money packs need a server-side wallet and receipt checks (`purchaseCoins` in `ui/monetization.js` is the hook), and the shop should show what coins cost in real money and how long each item lasts, as it already does for time.
+
 ## Moving the engine to a server
 
 `core/` imports nothing from the browser. A server can load the same JSON configs and word list, keep the game state (plain JSON), run `applyAction()` for each client move and `chooseBotAction()` for bots. `tools/simulate.mjs` already runs the engine in Node.

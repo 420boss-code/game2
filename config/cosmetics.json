@@ -1,0 +1,113 @@
+{
+  "_note": "Twenty customisation slots. Each item sets CSS custom properties (vars) or a text label. Items are rentals; when one expires its slot resets to the default look. Add items or slots here without touching code.",
+  "slots": [
+    { "id": "tileFace",     "name": "Tile face",          "group": "Tiles",   "vars": ["tile"] },
+    { "id": "tileEdge",     "name": "Tile edge",          "group": "Tiles",   "vars": ["tileEdge"] },
+    { "id": "tileInk",      "name": "Letter colour",      "group": "Tiles",   "vars": ["tileInk"] },
+    { "id": "tileShape",    "name": "Tile shape",         "group": "Tiles",   "vars": ["tileRadius"] },
+    { "id": "tileFont",     "name": "Letter typeface",    "group": "Tiles",   "vars": ["tilefont"] },
+    { "id": "boardFrame",   "name": "Grid lines",         "group": "Board",   "vars": ["cellLine"] },
+    { "id": "squares",      "name": "Plain squares",      "group": "Board",   "vars": ["cell"] },
+    { "id": "premiums",     "name": "Bonus squares",      "group": "Board",   "vars": ["L2", "L3", "W2", "W3", "start"] },
+    { "id": "startMark",    "name": "Centre mark",        "group": "Board",   "vars": ["startGlyph"] },
+    { "id": "lastMove",     "name": "Last-move highlight","group": "Board",   "vars": ["lastMove"] },
+    { "id": "pendingRing",  "name": "Placing outline",    "group": "Board",   "vars": ["pendingRing"] },
+    { "id": "hintGhost",    "name": "Hint ghost",         "group": "Board",   "vars": ["ghost"] },
+    { "id": "rack",         "name": "Rack",               "group": "Table",   "vars": ["rackBg"] },
+    { "id": "clockActive",  "name": "Running clock",      "group": "Table",   "vars": ["clockOnBg", "clockOnInk"] },
+    { "id": "clockLow",     "name": "Low-time clock",     "group": "Table",   "vars": ["clockLow"] },
+    { "id": "avatarFrame",  "name": "Avatar frame",       "group": "Profile", "vars": ["avFrame"] },
+    { "id": "avatarColour", "name": "Avatar colour",      "group": "Profile", "vars": ["meAv", "meAvInk"] },
+    { "id": "nameColour",   "name": "Name colour",        "group": "Profile", "vars": ["meName"] },
+    { "id": "title",        "name": "Title",              "group": "Profile", "text": true },
+    { "id": "accent",       "name": "Accent colour",      "group": "Site",    "vars": ["accent", "accentInk"] }
+  ],
+  "items": [
+    { "id": "face-ivory",     "slot": "tileFace", "name": "Ivory",      "rarity": "common", "vars": { "tile": "#fbf6ea" } },
+    { "id": "face-sage",      "slot": "tileFace", "name": "Sage",       "rarity": "rare",   "vars": { "tile": "#d7e3cf" } },
+    { "id": "face-slate",     "slot": "tileFace", "name": "Slate",      "rarity": "epic",   "vars": { "tile": "#3c4650", "tileInk": "#f1f3f5" } },
+
+    { "id": "edge-copper",    "slot": "tileEdge", "name": "Copper",     "rarity": "common", "vars": { "tileEdge": "#b5703f" } },
+    { "id": "edge-teal",      "slot": "tileEdge", "name": "Teal",       "rarity": "rare",   "vars": { "tileEdge": "#2f8a84" } },
+    { "id": "edge-ink",       "slot": "tileEdge", "name": "Ink",        "rarity": "common", "vars": { "tileEdge": "#2a2a2e" } },
+
+    { "id": "ink-navy",       "slot": "tileInk",  "name": "Navy",       "rarity": "common", "vars": { "tileInk": "#1d3557" } },
+    { "id": "ink-oxblood",    "slot": "tileInk",  "name": "Oxblood",    "rarity": "rare",   "vars": { "tileInk": "#6d1f1f" } },
+    { "id": "ink-forest",     "slot": "tileInk",  "name": "Forest",     "rarity": "common", "vars": { "tileInk": "#24452f" } },
+
+    { "id": "shape-square",   "slot": "tileShape","name": "Square",     "rarity": "common", "vars": { "tileRadius": "0px" } },
+    { "id": "shape-soft",     "slot": "tileShape","name": "Soft",       "rarity": "common", "vars": { "tileRadius": "8px" } },
+    { "id": "shape-pebble",   "slot": "tileShape","name": "Pebble",     "rarity": "rare",   "vars": { "tileRadius": "40%" } },
+
+    { "id": "font-serif",     "slot": "tileFont", "name": "Book serif", "rarity": "rare",   "vars": { "tilefont": "Georgia,\"Times New Roman\",serif" } },
+    { "id": "font-mono",      "slot": "tileFont", "name": "Typewriter", "rarity": "rare",   "vars": { "tilefont": "\"Courier New\",ui-monospace,monospace" } },
+    { "id": "font-rounded",   "slot": "tileFont", "name": "Rounded",    "rarity": "epic",   "vars": { "tilefont": "ui-rounded,\"Arial Rounded MT Bold\",\"Trebuchet MS\",sans-serif" } },
+
+    { "id": "grid-brass",     "slot": "boardFrame","name": "Brass",     "rarity": "rare",   "vars": { "cellLine": "#8a6d2f" } },
+    { "id": "grid-chalk",     "slot": "boardFrame","name": "Chalk",     "rarity": "common", "vars": { "cellLine": "#cfcac0" } },
+    { "id": "grid-coal",      "slot": "boardFrame","name": "Coal",      "rarity": "common", "vars": { "cellLine": "#121212" } },
+
+    { "id": "cell-felt",      "slot": "squares",  "name": "Felt green", "rarity": "common", "vars": { "cell": "#2f5d46" } },
+    { "id": "cell-stone",     "slot": "squares",  "name": "Stone",      "rarity": "common", "vars": { "cell": "#6c6a64" } },
+    { "id": "cell-dusk",      "slot": "squares",  "name": "Dusk",       "rarity": "rare",   "vars": { "cell": "#3b3557" } },
+
+    { "id": "prem-orchard",   "slot": "premiums", "name": "Orchard",    "rarity": "rare",   "vars": { "L2": "#8fb36b", "L3": "#4d7f4a", "W2": "#d9a441", "W3": "#c0573e", "start": "#d9a441" } },
+    { "id": "prem-glacier",   "slot": "premiums", "name": "Glacier",    "rarity": "rare",   "vars": { "L2": "#8ec5d6", "L3": "#4b8fb8", "W2": "#a6a9d9", "W3": "#6a62b5", "start": "#a6a9d9" } },
+    { "id": "prem-ember",     "slot": "premiums", "name": "Ember",      "rarity": "epic",   "vars": { "L2": "#d98a5b", "L3": "#b3562f", "W2": "#e0b03c", "W3": "#9e2a2a", "start": "#e0b03c" } },
+
+    { "id": "mark-diamond",   "slot": "startMark","name": "Diamond",    "rarity": "common", "vars": { "startGlyph": "\"◆\"" } },
+    { "id": "mark-ring",      "slot": "startMark","name": "Ring",       "rarity": "common", "vars": { "startGlyph": "\"○\"" } },
+    { "id": "mark-sun",       "slot": "startMark","name": "Sun",        "rarity": "rare",   "vars": { "startGlyph": "\"☼\"" } },
+
+    { "id": "last-mint",      "slot": "lastMove", "name": "Mint",       "rarity": "common", "vars": { "lastMove": "rgba(120,220,170,.38)" } },
+    { "id": "last-rose",      "slot": "lastMove", "name": "Rose",       "rarity": "common", "vars": { "lastMove": "rgba(240,130,160,.38)" } },
+    { "id": "last-sky",       "slot": "lastMove", "name": "Sky",        "rarity": "rare",   "vars": { "lastMove": "rgba(110,170,250,.40)" } },
+
+    { "id": "ring-amber",     "slot": "pendingRing","name": "Amber",    "rarity": "common", "vars": { "pendingRing": "#e6a817" } },
+    { "id": "ring-violet",    "slot": "pendingRing","name": "Violet",   "rarity": "common", "vars": { "pendingRing": "#8a5cd6" } },
+    { "id": "ring-lime",      "slot": "pendingRing","name": "Lime",     "rarity": "rare",   "vars": { "pendingRing": "#8fd14f" } },
+
+    { "id": "ghost-mist",     "slot": "hintGhost","name": "Mist",       "rarity": "common", "vars": { "ghost": "rgba(220,230,240,.55)" } },
+    { "id": "ghost-lilac",    "slot": "hintGhost","name": "Lilac",      "rarity": "common", "vars": { "ghost": "rgba(190,160,240,.55)" } },
+    { "id": "ghost-aqua",     "slot": "hintGhost","name": "Aqua",       "rarity": "rare",   "vars": { "ghost": "rgba(110,220,220,.55)" } },
+
+    { "id": "rack-oak",       "slot": "rack",     "name": "Oak",        "rarity": "common", "vars": { "rackBg": "#6e4d2e" } },
+    { "id": "rack-graphite",  "slot": "rack",     "name": "Graphite",   "rarity": "common", "vars": { "rackBg": "#2b2d31" } },
+    { "id": "rack-baize",     "slot": "rack",     "name": "Baize",      "rarity": "rare",   "vars": { "rackBg": "#1f5a3d" } },
+
+    { "id": "clock-signal",   "slot": "clockActive","name": "Signal",   "rarity": "common", "vars": { "clockOnBg": "#3d7fd9", "clockOnInk": "#ffffff" } },
+    { "id": "clock-paper",    "slot": "clockActive","name": "Paper",    "rarity": "common", "vars": { "clockOnBg": "#f3ecdc", "clockOnInk": "#2b1d12" } },
+    { "id": "clock-moss",     "slot": "clockActive","name": "Moss",     "rarity": "rare",   "vars": { "clockOnBg": "#4f7d3a", "clockOnInk": "#ffffff" } },
+
+    { "id": "low-amber",      "slot": "clockLow", "name": "Amber alert","rarity": "common", "vars": { "clockLow": "#d98a1c" } },
+    { "id": "low-magenta",    "slot": "clockLow", "name": "Magenta",    "rarity": "common", "vars": { "clockLow": "#b8327a" } },
+    { "id": "low-crimson",    "slot": "clockLow", "name": "Crimson",    "rarity": "rare",   "vars": { "clockLow": "#8e1b1b" } },
+
+    { "id": "frame-silver",   "slot": "avatarFrame","name": "Silver",   "rarity": "common", "vars": { "avFrame": "#c4c8cc" } },
+    { "id": "frame-gold",     "slot": "avatarFrame","name": "Gold",     "rarity": "rare",   "vars": { "avFrame": "#d4a72c" } },
+    { "id": "frame-jade",     "slot": "avatarFrame","name": "Jade",     "rarity": "epic",   "vars": { "avFrame": "#2fa37a" } },
+
+    { "id": "av-plum",        "slot": "avatarColour","name": "Plum",    "rarity": "common", "vars": { "meAv": "#6b3a6e", "meAvInk": "#ffffff" } },
+    { "id": "av-ochre",       "slot": "avatarColour","name": "Ochre",   "rarity": "common", "vars": { "meAv": "#c28a26", "meAvInk": "#1d1406" } },
+    { "id": "av-teal",        "slot": "avatarColour","name": "Teal",    "rarity": "rare",   "vars": { "meAv": "#1f7a78", "meAvInk": "#ffffff" } },
+
+    { "id": "name-gold",      "slot": "nameColour","name": "Gold",      "rarity": "rare",   "vars": { "meName": "#e2b33f" } },
+    { "id": "name-coral",     "slot": "nameColour","name": "Coral",     "rarity": "common", "vars": { "meName": "#ec7a62" } },
+    { "id": "name-ice",       "slot": "nameColour","name": "Ice",       "rarity": "common", "vars": { "meName": "#8fd3f0" } },
+
+    { "id": "title-wordsmith","slot": "title",    "name": "Wordsmith",  "rarity": "common", "text": "Wordsmith" },
+    { "id": "title-lexicon",  "slot": "title",    "name": "Lexicon",    "rarity": "rare",   "text": "Lexicon" },
+    { "id": "title-grandvocab","slot": "title",   "name": "Grand Vocabularian", "rarity": "epic", "text": "Grand Vocabularian" },
+
+    { "id": "accent-saffron", "slot": "accent",   "name": "Saffron",    "rarity": "common", "vars": { "accent": "#d9932b", "accentInk": "#1d1406" } },
+    { "id": "accent-emerald", "slot": "accent",   "name": "Emerald",    "rarity": "common", "vars": { "accent": "#2e9e6a", "accentInk": "#ffffff" } },
+    { "id": "accent-violet",  "slot": "accent",   "name": "Violet",     "rarity": "rare",   "vars": { "accent": "#7a5bd1", "accentInk": "#ffffff" } }
+  ],
+  "bundles": [
+    { "id": "b-classic-club", "name": "Club room",  "price": 520, "hours": 120, "items": ["face-ivory", "edge-ink", "ink-navy", "cell-felt", "rack-baize"], "description": "Green baize and ivory, the old club look." },
+    { "id": "b-winter",       "name": "Winter",     "price": 560, "hours": 120, "items": ["prem-glacier", "cell-dusk", "ghost-mist", "last-sky", "name-ice"], "description": "Cold blues across the board and your name." },
+    { "id": "b-forge",        "name": "Forge",      "price": 640, "hours": 120, "items": ["prem-ember", "grid-coal", "edge-copper", "low-crimson", "accent-saffron"], "description": "Coal grid, ember squares, saffron accent." },
+    { "id": "b-champion",     "name": "Champion",   "price": 700, "hours": 120, "items": ["frame-gold", "name-gold", "title-lexicon", "av-ochre"], "description": "Gold frame, gold name and the Lexicon title." },
+    { "id": "b-starter",      "name": "Starter set","price": 200, "hours": 48,  "always": true, "items": ["shape-soft", "mark-diamond", "ring-amber"], "description": "Three small touches to try the shop." }
+  ]
+}

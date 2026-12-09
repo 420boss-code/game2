@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Letterfield</title>
-<meta name="claude:search" content="An online word-building board game site laid out like a chess server: a sidebar, a lobby of time controls (bullet, blitz, rapid, classical), rated games against bots with clocks, move lists with post-game accuracy review, daily word puzzles, live bot TV and a leaderboard. Three site styles and four board themes.">
+<meta name="claude:search" content="An online word-building board game site laid out like a chess server: a sidebar, a lobby of time controls (bullet, blitz, rapid, classical), rated games against bots with clocks, move lists with post-game accuracy review, daily word puzzles, live bot TV, a leaderboard and a coin store of time-limited cosmetics across twenty customisation slots. Three site styles and four board themes.">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -19,6 +19,7 @@
       <a href="#store" data-route="store"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1.5 11h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Store</a>
       <a href="#prefs" data-route="prefs"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Preferences</a>
     </nav>
+    <a class="coin-chip" id="coin-chip" href="#store" aria-label="Coins"></a>
     <div class="side-me" id="side-me"></div>
     <div class="ad-slot ad-side" data-slot="sidebar" hidden><span>Sponsor space reserved · ads off</span><span class="slot-size"></span></div>
   </aside>
@@ -96,6 +97,22 @@
     <section class="view" id="view-store" hidden>
       <div class="page">
         <h1>Store</h1>
+        <div class="card wallet" id="wallet-card"></div>
+        <h2 class="sec">Daily shop <span class="sec-note" id="shop-reset"></span></h2>
+        <p class="lead small">Eight items, changed every 24 hours. Everything here is a rental: when the time runs out the slot resets to the default look on its own. Buying an item you already have adds the time on.</p>
+        <div class="item-grid" id="shop-items"></div>
+        <h2 class="sec">Bundles</h2>
+        <p class="lead small">Fixed contents, shown in full before you buy. There are no random boxes.</p>
+        <div class="bundle-grid" id="shop-bundles"></div>
+        <h2 class="sec">Your look <span class="sec-note" id="look-count"></span></h2>
+        <div class="card flush"><div class="scroll"><table class="lb look" id="look-table"></table></div></div>
+        <div class="two-col">
+          <div><h2 class="sec">Earn coins</h2><div class="card flush"><table class="lb" id="earn-table"></table></div></div>
+          <div><h2 class="sec">Coin history</h2><ol class="ledger card" id="ledger"></ol></div>
+        </div>
+        <h2 class="sec">Coin packs</h2>
+        <div class="pack-grid" id="coin-packs"></div>
+        <h2 class="sec">Membership</h2>
         <div class="pro-card">
           <div><h2>Letterfield Pro</h2><p>No ads, all board themes and unlimited hints. Currently free for everyone.</p></div>
           <button class="btn primary" id="btn-pro">Upgrade</button>
@@ -126,6 +143,7 @@
   </main>
 </div>
 
+<div class="toast" id="toast" role="status" hidden></div>
 <dialog id="dlg-wild"><form method="dialog"><h2>Choose a letter for the wild tile</h2><div class="letters" id="wild-letters"></div><button class="btn" value="cancel">Cancel</button></form></dialog>
 <dialog id="dlg-swap"><form method="dialog"><h2>Swap tiles</h2><p>Select tiles to return to the bag. This uses your turn.</p><div class="rack small" id="swap-rack"></div><div class="row-btns"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok">Swap</button></div></form></dialog>
 <dialog id="dlg-msg"><form method="dialog"><h2 id="msg-title"></h2><div id="msg-body"></div><div class="row-btns" id="msg-btns"><button class="btn primary" value="ok">OK</button></div></form></dialog>

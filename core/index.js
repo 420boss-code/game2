@@ -11,3 +11,4 @@ export * from './elo.js';
 export * from './simulate.js';
 export * from './review.js';
 export * from './puzzle.js';
+export * from './economy.js';

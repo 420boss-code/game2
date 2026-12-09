@@ -60,6 +60,14 @@ export function createMonetization(cfg, storage) {
       if (res.ok) storage.set('pro', true); // In production, trust only a server-verified receipt.
       return res;
     },
+    // Real-money coin packs. Returns { ok, receipt } once paid; the caller then credits coins with creditPack().
+    // In production a server should verify the receipt and credit the wallet itself.
+    async purchaseCoins(pack, packsEnabled) {
+      if (!packsEnabled) return { ok: false, reason: 'coming-soon' };
+      const res = await provider.purchase(pack.productId);
+      provider.track('coin_pack', { id: pack.id, ok: res.ok });
+      return res;
+    },
     track: (e, d) => provider.track(e, d),
   };
   return api;
