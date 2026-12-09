@@ -51,8 +51,6 @@ import * as Fx from './anim.js';
   };
   const botById = (id) => S.roster.find((b) => b.id === id);
   const tcById = (id) => S.tcs.controls.find((t) => t.id === id) || S.tcs.controls[1];
-  const tier = (r) => (r < 1000 ? ['Novice', 0] : r < 1400 ? ['Club', 1] : r < 1800 ? ['Expert', 2] : r < 2100 ? ['Master', 4] : ['Legend', 4]);
-  const tierHTML = (r) => { const [t, k] = tier(r); return `<span class="tier t${k}">${t}</span>`; };
   const initials = (n) => n.replace(/[^A-Za-z]/g, '').slice(0, 2).replace(/^./, (c) => c.toUpperCase());
   const avatar = (bot, sm = false) => bot
     ? `<span class="av${sm ? ' sm' : ''}" style="background:hsl(${bot.hue} 42% 42%)">${esc(initials(bot.name))}</span>`
@@ -189,7 +187,6 @@ import * as Fx from './anim.js';
     $('view-arena').hidden = false;
     buildBoard(G);
     render(G, false);
-    Fx.rippleBoard($('board'), G.ctx.spec.size, G.ctx.spec.start);
   }
 
   function startGame({ tcId = S.settings.tc, variant = S.settings.variant, bot }) {
@@ -205,7 +202,7 @@ import * as Fx from './anim.js';
     G.bots[1 - humanIdx] = bot;
     G.myRatingBefore = S.me.ratings[tc.category];
     G.botRatingBefore = bot.rating;
-    G.status = humanIdx === 0 ? 'You move first. Pick a tile, then a square – or click a square and type.' : `${esc(bot.name)} moves first.`;
+    G.status = humanIdx === 0 ? 'Your move.' : `${esc(bot.name)} to move.`;
     S.sessions.play = G;
     S.monet.resetPerGame();
     S.settings.tc = tc.id; S.settings.variant = variant; save.settings();
@@ -224,7 +221,7 @@ import * as Fx from './anim.js';
     const old = S.sessions.watch;
     const G = newSession('watch', { game, ctx, tc, variant, boardSeed, bots: [a, b], annotate: true, speed: old?.speed || 4 });
     if (old) clearTimeout(old.timer);
-    G.status = `Live: ${esc(a.name)} against ${esc(b.name)}.`;
+    G.status = '';
     S.sessions.watch = G;
     if (S.route === 'watch') show(G);
     scheduleBot(G);
@@ -237,7 +234,7 @@ import * as Fx from './anim.js';
     const pz = E.makePuzzle(ctx, seed);
     const game = { board: pz.board, players: [{ id: 'me', name: 'You', type: 'human', rack: pz.rack.slice(), score: 0 }], current: 0, log: [], bag: new Array(pz.bag).fill('?'), over: false, clock: null };
     const G = newSession('puzzle', { game, ctx, puzzle: pz, daily, humanIdx: 0, solved: null, attempted: false });
-    G.status = 'Find the highest-scoring play with this rack.';
+    G.status = 'Find the highest-scoring play.';
     S.sessions.puzzles = G;
     if (S.route === 'puzzles') show(G);
     return G;
@@ -250,7 +247,7 @@ import * as Fx from './anim.js';
     game.board = E.boardAfter(game, h.log.length, ctx);
     const G = newSession('review', { game, ctx, tc: tcById(h.tcId), variant: h.variant, humanIdx: h.humanIdx, viewIndex: h.log.length, entry: h, recorded: true });
     G.bots = h.players.map((p) => (p.bot ? { name: p.name, hue: p.hue, rating: p.rating } : null));
-    G.status = 'Step through the game with the arrows or by clicking moves.';
+    G.status = '';
     S.sessions.review = G;
     location.hash = 'review';
     route('review');
@@ -301,15 +298,6 @@ import * as Fx from './anim.js';
     else if (ev.type === 'resign') G.status = `${who} resigned.`;
     if (G === S.cur) {
       render(G, true);
-      if (ev.type === 'play') {
-        const last = ev.placements[ev.placements.length - 1];
-        const cellEl = $('board').children[last.row * size + last.col];
-        setTimeout(() => {
-          if (G !== S.cur || !cellEl.isConnected) return;
-          Fx.floatText($('frame'), cellEl, `+${ev.score}`, ev.score >= 50);
-          if (ev.bonus) Fx.burst($('frame'), cellEl, 22);
-        }, ev.placements.length * 70 + 120);
-      }
     }
     if (G.game.over) gameOver(G); else scheduleBot(G);
   }
@@ -337,14 +325,14 @@ import * as Fx from './anim.js';
       S.history.length = Math.min(S.history.length, HISTORY_MAX);
       save.me(); save.roster(); save.history();
       renderSideMe();
-      G.status = out === 1 ? 'You won. Step through the moves to review the game.' : out === 0 ? `${esc(bot.name)} won. Step through the moves to see where it turned.` : 'A draw.';
-      if (G === S.cur) { render(G, false); if (out === 1) Fx.burst($('frame'), $('board'), 30); }
+      G.status = out === 1 ? 'You won.' : out === 0 ? `${esc(bot.name)} won.` : 'Draw.';
+      if (G === S.cur) render(G, false);
       await S.monet.onGameEnd();
     } else if (G.kind === 'watch') {
       E.recordResult(G.bots[0], G.bots[1], g);
       save.roster();
       const [p0, p1] = g.players;
-      G.status = `Final: ${esc(p0.name)} ${p0.score} – ${p1.score} ${esc(p1.name)}. Next match in a few seconds…`;
+      G.status = `${esc(p0.name)} ${p0.score} – ${p1.score} ${esc(p1.name)}. Next game starts shortly.`;
       if (G === S.cur) render(G, false);
       setTimeout(() => { if (S.sessions.watch === G && !G.paused) startTV(); }, 6000 / Math.min(G.speed, 2));
     }
@@ -424,7 +412,8 @@ import * as Fx from './anim.js';
       const i = +el.dataset.i, cell = cells[i], p = pend.get(i);
       el.classList.toggle('ghost', ghost.has(i) && !cell && !p);
       if (ghost.has(i)) el.dataset.g = ghost.get(i); else delete el.dataset.g;
-      if (cell) el.innerHTML = tileHTML(G, cell.letter, cell.blank, fresh.has(i) ? `fresh${animate ? ' drop' : ''}` : '', animate && fresh.has(i) ? fresh.get(i) * 70 : 0);
+      el.classList.toggle('last', !!cell && fresh.has(i));
+      if (cell) el.innerHTML = tileHTML(G, cell.letter, cell.blank, animate && fresh.has(i) ? 'drop' : '', animate && fresh.has(i) ? fresh.get(i) * 40 : 0);
       else if (p) el.innerHTML = tileHTML(G, p.letter, p.blank, `pending${i === G.justPlaced ? ' pop' : ''}`);
       else el.textContent = spec.labels[i];
     }
@@ -443,14 +432,14 @@ import * as Fx from './anim.js';
   function barHTML(G, i) {
     if (G.kind === 'puzzle') {
       return i === 0
-        ? `<div class="who"><span class="av" style="background:var(--surface2);color:var(--ink)">?</span><div><div class="nm">Puzzle #${G.puzzle.seed % 100000}</div><div class="rt">${G.puzzle.rating} · ${tierHTML(G.puzzle.rating)}</div></div></div>`
-        : `<div class="who">${avatar(null)}<div><div class="nm">You</div><div class="rt">Puzzles ${S.me.ratings.puzzle}</div></div></div>`;
+        ? `<div class="who"><span class="av" style="background:var(--surface2);color:var(--ink)">P</span><span class="nm">Puzzle ${G.puzzle.seed % 100000}<span class="rt">(${G.puzzle.rating})</span></span></div>`
+        : `<div class="who">${avatar(null)}<span class="nm">You<span class="rt">(${S.me.ratings.puzzle})</span></span></div>`;
     }
     const p = G.game.players[i], bot = G.bots[i];
     const rating = bot ? Math.round(bot.rating) : (G.kind === 'review' ? G.entry.players[i].rating : S.me.ratings[G.tc?.category || 'untimed']);
     const turn = !G.game.over && G.game.current === i;
     const clock = G.game.clock ? `<span class="clock" data-i="${i}">${fmtClock(remainingFor(G, i))}</span>` : '';
-    return `<div class="who">${avatar(bot)}<div><div class="nm">${esc(p.name)}</div><div class="rt">${rating}</div></div></div><span class="pts" data-i="${i}">${G.shown[i]}</span>${clock}`;
+    return `<div class="who">${avatar(bot)}<span class="nm">${esc(p.name)}<span class="rt">(${rating})</span></span></div><span class="pts" data-i="${i}">${G.shown[i]}</span>${clock}`;
   }
 
   function renderBars(G) {
@@ -494,7 +483,7 @@ import * as Fx from './anim.js';
       if (!ev) return '';
       const g = showGrades ? E.grade(ev) : null;
       const cur = G.viewIndex === k + 1 ? ' cur' : '';
-      const mark = g ? `<span class="g ${g.id}" title="${g.label}">${esc(g.mark)}</span>` : '';
+      const mark = g?.mark ? `<span class="g ${g.id}" title="${g.label}">${esc(g.mark)}</span>` : '';
       return `<button class="mv${showGrades ? ' click' : ''}${cur}" data-k="${k}"><span class="w">${esc(evLabel(ev))}${mark}</span><span class="p">${ev.type === 'play' ? ev.score : ''}</span></button>`;
     };
     let rows = '';
@@ -509,7 +498,8 @@ import * as Fx from './anim.js';
   function accRow(G, i) {
     const a = E.accuracy(G.game.log, i);
     if (a == null) return '';
-    return `<span>${esc(G.game.players[i].name)}</span><b>${a.toFixed(1)}%</b><div class="bar"><i style="width:${a}%"></i></div>`;
+    const c = E.gradeCounts(G.game.log, i);
+    return `<tr><td>${esc(G.game.players[i].name)}</td><td>${a.toFixed(1)}%</td><td>${c.inaccuracy}</td><td>${c.mistake}</td><td>${c.blunder}</td></tr>`;
   }
 
   function renderResult(G) {
@@ -517,7 +507,7 @@ import * as Fx from './anim.js';
     if (!(G.game.over && G.kind !== 'puzzle')) { box.hidden = true; return; }
     box.hidden = false;
     const r = G.game.result, names = G.game.players.map((p) => p.name);
-    const reason = { out: 'All tiles played', stalled: 'Six scoreless turns', turns: 'Turn limit reached', time: 'Won on time', resign: 'Won by resignation' }[r.reason] || '';
+    const reason = { out: 'All tiles played', stalled: 'Scoreless turns', turns: 'Turn limit', time: 'Time forfeit', resign: 'Resignation' }[r.reason] || '';
     let head;
     if (G.humanIdx >= 0) {
       const out = G.kind === 'review' ? G.entry.outcome : E.outcomeFor(G.game, G.humanIdx);
@@ -527,10 +517,9 @@ import * as Fx from './anim.js';
       head = `<div class="head"><b>${r.draw ? 'Draw' : `${esc(names[r.winners[0]])} won`}</b></div>`;
     }
     const scores = G.game.players.map((p) => p.score).join(' – ');
-    const counts = G.humanIdx >= 0 ? E.gradeCounts(G.game.log, G.humanIdx) : null;
-    const gc = counts ? `<div class="gcount">${E.GRADES.map((g) => (counts[g.id] ? `<span><span class="g ${g.id}">${esc(g.mark)}</span> ${counts[g.id]} ${g.label.toLowerCase()}</span>` : '')).join('')}</div>` : '';
     const acc = accRow(G, 0) + accRow(G, 1);
-    box.innerHTML = `${head}<div class="sub" style="color:var(--muted);font-size:13px">${esc(reason)} · ${scores}</div>${acc ? `<div class="acc">${acc}</div>` : ''}${gc}`;
+    const table = acc ? `<table class="acc"><tr><th>Player</th><th>Accuracy</th><th title="Inaccuracies">?!</th><th title="Mistakes">?</th><th title="Blunders">??</th></tr>${acc}</table>` : '';
+    box.innerHTML = `${head}<div class="sub">${esc(reason)} · ${scores}</div>${table}`;
   }
 
   function renderPuzzleBox(G) {
@@ -538,8 +527,8 @@ import * as Fx from './anim.js';
     if (G.kind !== 'puzzle') { box.hidden = true; return; }
     box.hidden = false;
     const pz = G.puzzle;
-    let html = `<div>Your puzzle rating</div><div class="big">${S.me.ratings.puzzle}${G.delta != null ? ` <span class="delta ${G.delta >= 0 ? 'up' : 'down'}">${G.delta >= 0 ? '+' : ''}${G.delta}</span>` : ''}</div>`;
-    if (G.solved != null) html += `<div>Top plays: ${pz.top.map((t) => `<b>${esc(t.word)}</b> ${t.score}`).join(' · ')}</div>`;
+    let html = `<div style="color:var(--muted)">Puzzle rating</div><div class="big">${S.me.ratings.puzzle}${G.delta != null ? ` <span class="delta ${G.delta >= 0 ? 'up' : 'down'}">${G.delta >= 0 ? '+' : ''}${G.delta}</span>` : ''}</div>`;
+    if (G.solved != null) html += `<table class="acc"><tr><th>Top plays</th><th>Score</th></tr>${pz.top.map((t) => `<tr><td>${esc(t.word)}</td><td>${t.score}</td></tr>`).join('')}</table>`;
     box.innerHTML = html;
   }
 
@@ -588,8 +577,9 @@ import * as Fx from './anim.js';
     const v = S.modes[S.settings.variant] || S.modes.classic;
     $('variants').innerHTML = Object.values(S.modes).map((m) => `<button class="chip" role="radio" aria-checked="${m.id === v.id}" data-variant="${esc(m.id)}">${esc(m.name)}</button>`).join('') + `<p class="variant-note" style="flex-basis:100%">${esc(v.description)}</p>`;
     const tc = tcById(S.settings.tc);
-    $('bot-list').innerHTML = [...S.roster].sort((a, b) => a.rating - b.rating).map((b) =>
-      `<button class="bot" data-bot="${esc(b.id)}">${avatar(b)}<div><div class="nm">${esc(b.name)}</div><div class="sub">${tierHTML(b.rating)} · ${esc(tc.label)}</div></div><span class="rt">${Math.round(b.rating)}</span></button>`).join('');
+    $('bot-list').tBodies[0].innerHTML = [...S.roster].sort((a, b) => a.rating - b.rating).map((b) =>
+      `<tr data-bot="${esc(b.id)}" tabindex="0"><td><span class="who">${avatar(b, true)}${esc(b.name)}</span></td><td class="n">${Math.round(b.rating)}</td><td class="go">${esc(tc.label)} ${esc(tc.name)}</td></tr>`).join('');
+    $('mini-lb').innerHTML = [...S.roster].sort((a, b) => b.rating - a.rating).slice(0, 5).map((b) => `<tr><td><span class="who">${avatar(b, true)}${esc(b.name)}</span></td><td class="n">${Math.round(b.rating)}</td></tr>`).join('');
     const r = S.me.ratings, g = S.me.games;
     $('ratings-card').innerHTML = `<h3>Your ratings</h3><div class="ratings">${CATS.map((c) => `<div class="rating"><span>${S.tcs.categories[c]}</span><b>${r[c]}${g[c] < 5 ? '?' : ''}</b><small>${g[c]} ${c === 'puzzle' ? 'solved' : 'games'}</small></div>`).join('')}</div>`;
     renderDailyTeaser();
@@ -602,7 +592,7 @@ import * as Fx from './anim.js';
   function renderDailyTeaser() {
     const done = storage.get(`daily.${todaySeed()}`);
     const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    $('daily-teaser').innerHTML = `<div class="mini" aria-hidden="true">${'tw.tt.w.t..tw.t.ttw..t.w.'.split('').map((c) => `<i class="${c === '.' ? '' : c}"></i>`).join('')}</div><div><h3 style="margin:0;color:var(--ink)">Daily puzzle</h3><div style="color:var(--muted);font-size:14px">${esc(date)}${done ? ` · ${done.solved ? 'solved' : 'attempted'}` : ' · find the best play'}</div></div>`;
+    $('daily-teaser').innerHTML = `<h3>Daily puzzle</h3><div style="font-weight:600">${esc(date)}</div><div style="color:var(--muted)">${done ? (done.solved ? 'Solved' : 'Attempted') : 'Not attempted'}</div>`;
   }
 
   function renderLeaderboard() {
@@ -611,9 +601,9 @@ import * as Fx from './anim.js';
     const body = $('leaderboard').tBodies[0];
     Fx.flip(body, 'tr', (el) => el.dataset.id, () => {
       body.innerHTML = rows.map((x, i) => {
-        if (x.me) return `<tr class="me" data-id="me"><td>${i + 1}</td><td><span class="who">${avatar(null, true)}You <span class="tier">${esc(S.tcs.categories[meCat])}</span></span></td><td>${tierHTML(x.r)}</td><td class="n">${x.r}</td><td class="n">–</td><td class="n">${S.me.games[meCat]}</td><td class="n">${S.me.wins}–${S.me.losses}–${S.me.draws}</td></tr>`;
+        if (x.me) return `<tr class="me" data-id="me"><td>${i + 1}</td><td><span class="who">${avatar(null, true)}You <span style="color:var(--muted);font-weight:400">${esc(S.tcs.categories[meCat])}</span></span></td><td class="n">${x.r}</td><td class="n">–</td><td class="n">${S.me.games[meCat]}</td><td class="n">${S.me.wins}–${S.me.losses}–${S.me.draws}</td></tr>`;
         const b = x.b, d = Math.round(b.rating - b.strength);
-        return `<tr data-id="${esc(b.id)}"><td>${i + 1}</td><td><span class="who">${avatar(b, true)}${esc(b.name)}</span></td><td>${tierHTML(b.rating)}</td><td class="n">${Math.round(b.rating)}${d ? `<span class="dl ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</td><td class="n">${b.strength}</td><td class="n">${b.games}</td><td class="n">${b.wins}–${b.losses}–${b.draws}</td></tr>`;
+        return `<tr data-id="${esc(b.id)}"><td>${i + 1}</td><td><span class="who">${avatar(b, true)}${esc(b.name)}</span></td><td class="n">${Math.round(b.rating)}${d ? `<span class="dl ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>` : ''}</td><td class="n">${b.strength}</td><td class="n">${b.games}</td><td class="n">${b.wins}–${b.losses}–${b.draws}</td></tr>`;
       }).join('');
     });
   }
@@ -622,7 +612,7 @@ import * as Fx from './anim.js';
     const sw = ['cell', 'L2', 'L3', 'W2', 'W3'];
     const themes = Object.values(S.themes).map((t) => {
       const open = S.monet.themeUnlocked(t);
-      return `<button class="opt" data-id="${esc(t.id)}" aria-pressed="false" ${open ? '' : 'disabled'}><div class="swatch" style="outline:3px solid ${esc(t.tokens.board)}">${sw.map((k) => `<i style="background:${esc(t.tokens[k])}"></i>`).join('')}</div><div><div class="tn">${esc(t.name)}</div><div class="tp">${open ? 'Free during early access' : 'Locked'}</div></div></button>`;
+      return `<button class="opt" data-id="${esc(t.id)}" aria-pressed="false" ${open ? '' : 'disabled'}><div class="swatch" >${sw.map((k) => `<i style="background:${esc(t.tokens[k])}"></i>`).join('')}</div><div><div class="tn">${esc(t.name)}</div><div class="tp">${open ? 'Free' : 'Locked'}</div></div></button>`;
     }).join('');
     $('store-themes').innerHTML = themes;
     $('theme-list').innerHTML = themes;
@@ -636,7 +626,7 @@ import * as Fx from './anim.js';
       return `<div class="skin-prev" style="background:${t.bg}"><div class="sp-side" style="background:${t.side}"><i style="background:${t.ink}"></i><i style="background:${t.accent};opacity:1"></i><i style="background:${t.ink}"></i><i style="background:${t.ink}"></i></div><div class="sp-main"><div class="sp-board" style="background:radial-gradient(circle at 50% 50%, ${b.start} 0 5px, transparent 6px),linear-gradient(90deg, ${b.cellLine} 1px, transparent 1px) 0 0/10px 10px,linear-gradient(${b.cellLine} 1px, transparent 1px) 0 0/10px 10px,${b.cell};box-shadow:0 0 0 3px ${b.board}"></div><div class="sp-panel" style="background:${t.surface}"><i style="background:${t.accent}"></i></div></div></div>`;
     };
     const opts = Object.values(S.skins).map((s) => `<button class="opt" data-id="${esc(s.id)}" aria-pressed="false">${prev(s)}<div><div class="tn">${esc(s.name)}</div><div class="tp">${esc(s.description)}</div></div></button>`).join('');
-    $('skin-list').innerHTML = opts + `<button class="opt" data-id="auto" aria-pressed="false"><div class="skin-prev" style="grid-template-columns:1fr 1fr"><div style="background:${S.skins.midnight.tokens.bg}"></div><div style="background:${S.skins.daylight.tokens.bg}"></div></div><div><div class="tn">Automatic</div><div class="tp">Midnight or Daylight, following your device's light or dark setting.</div></div></button>`;
+    $('skin-list').innerHTML = opts + `<button class="opt" data-id="auto" aria-pressed="false"><div class="skin-prev" style="grid-template-columns:1fr 1fr"><div style="background:${S.skins.midnight.tokens.bg}"></div><div style="background:${S.skins.daylight.tokens.bg}"></div></div><div><div class="tn">System</div><div class="tp">Follows your device setting.</div></div></button>`;
     applySkin(S.settings.skin);
   }
 
@@ -667,7 +657,7 @@ import * as Fx from './anim.js';
     const k = G.pending.findIndex((p) => p.row * G.ctx.spec.size + p.col === i);
     if (k >= 0) { G.pending.splice(k, 1); renderBoard(G, false); renderRack(G); renderControls(G); return; }
     if (G.selected != null) placeAt(G, i, G.selected);
-    else { Fx.shake($('rack')); $('status').textContent = 'Pick a tile from your rack first.'; }
+    else $('status').textContent = 'Select a tile first.';
   });
 
   $('board').addEventListener('keydown', (e) => {
@@ -687,7 +677,7 @@ import * as Fx from './anim.js';
     const L = e.key.toUpperCase(), used = new Set(G.pending.map((p) => p.ri)), rack = G.game.players[G.humanIdx].rack;
     let ri = rack.findIndex((ch, j) => ch === L && !used.has(j)), blank = false;
     if (ri < 0) { ri = rack.findIndex((ch, j) => ch === '?' && !used.has(j)); blank = true; }
-    if (ri < 0) { Fx.shake($('rack')); return; }
+    if (ri < 0) return;
     G.pending.push({ row: Math.floor(i / size), col: i % size, letter: L, blank, ri });
     G.justPlaced = i;
     renderBoard(G, false); renderRack(G); updatePreview(G);
@@ -719,7 +709,7 @@ import * as Fx from './anim.js';
   function humanAct(G, action) {
     const elapsed = G.game.clock ? (now() - G.turnStart) : 0;
     const res = E.applyAction(G.game, action, G.ctx, { elapsed, annotate: G.annotate });
-    if (!res.ok) { $('status').innerHTML = `<span class="err">${esc(res.error)}</span>`; Fx.shake($('board')); return; }
+    if (!res.ok) { $('status').innerHTML = `<span class="err">${esc(res.error)}</span>`; return; }
     afterAction(G, res.event);
   }
 
@@ -728,7 +718,7 @@ import * as Fx from './anim.js';
     let score = 0;
     if (!giveUp) {
       const res = E.analyzeMove(G.game.board, G.pending, G.ctx);
-      if (!res.ok) { $('status').innerHTML = `<span class="err">${esc(res.error)}</span>`; Fx.shake($('board')); return; }
+      if (!res.ok) { $('status').innerHTML = `<span class="err">${esc(res.error)}</span>`; return; }
       score = res.score;
     }
     G.solved = score >= pz.best.score;
@@ -740,16 +730,15 @@ import * as Fx from './anim.js';
     save.me(); renderSideMe();
     if (G.daily) storage.set(`daily.${todaySeed()}`, { solved: G.solved, score });
     if (G.solved) {
-      G.status = `<span class="ok">Correct – ${score} is the top score.</span>`;
+      G.status = `<span class="ok">Correct. ${score} is the top score.</span>`;
       G.fresh = new Map(G.pending.map((p, k) => [p.row * G.ctx.spec.size + p.col, k]));
       E.placeTiles(G.game.board, G.pending.map(({ row, col, letter, blank }) => ({ row, col, letter, blank })));
       G.pending = [];
       render(G, true);
-      Fx.burst($('frame'), $('board'), 26);
     } else {
       G.pending = [];
       G.hint = pz.best;
-      G.status = giveUp ? `The best play was <b>${esc(pz.best.word)}</b> for ${pz.best.score}, shown on the board.` : `<span class="err">${score} points – the best was ${esc(pz.best.word)} for ${pz.best.score}.</span> It is outlined on the board.`;
+      G.status = giveUp ? `Solution: <b>${esc(pz.best.word)}</b> for ${pz.best.score}.` : `<span class="err">${score} points. Best: ${esc(pz.best.word)} for ${pz.best.score}.</span>`;
       render(G, false);
     }
   }
@@ -764,12 +753,12 @@ import * as Fx from './anim.js';
     if (act === 'recall') { G.pending = []; G.selected = null; renderBoard(G, false); renderRack(G); renderControls(G); }
     if (act === 'shuffle') shuffleRack(G);
     if (act === 'pass' && isHumanTurn(G)) humanAct(G, { type: 'pass' });
-    if (act === 'resign') confirmBox('Resign this game?', '<p>It counts as a loss for your rating.</p>', 'Resign').then((ok) => { if (ok && !G.game.over) { clearTimeout(G.timer); afterAction(G, E.resign(G.game, G.humanIdx).event); } });
+    if (act === 'resign') confirmBox('Resign?', '<p>This counts as a loss.</p>', 'Resign').then((ok) => { if (ok && !G.game.over) { clearTimeout(G.timer); afterAction(G, E.resign(G.game, G.humanIdx).event); } });
     if (act === 'hint' && isHumanTurn(G) && S.monet.canUse('hint')) {
       G.pending = []; G.selected = null;
       const m = E.bestMove(G.game, G.ctx, G.game.players[G.humanIdx].rack);
       S.monet.consume('hint'); G.hint = m;
-      G.status = m ? `Hint: <b>${esc(m.word)}</b> for ${m.score} – outlined on the board.` : 'No word fits this rack. Try a swap.';
+      G.status = m ? `Hint: <b>${esc(m.word)}</b> for ${m.score}.` : 'No playable word. Consider a swap.';
       render(G, false);
     }
     if (act === 'swap' && isHumanTurn(G)) openSwap(G);
@@ -845,18 +834,20 @@ import * as Fx from './anim.js';
     const mine = S.me.ratings[tc.category];
     const near = [...S.roster].sort((a, b) => Math.abs(a.rating - mine) - Math.abs(b.rating - mine)).slice(0, 3);
     const bot = near[Math.floor(Math.random() * near.length)];
-    $('seek-title').textContent = `Finding a ${tc.name.toLowerCase()} opponent…`;
+    $('seek-title').textContent = 'Seeking opponent';
     $('seek-sub').textContent = `${tc.label} · ${S.modes[S.settings.variant].name} · around ${mine}`;
     $('dlg-seek').showModal();
-    await sleep(Fx.motionOK() ? 1100 : 300);
-    $('seek-title').textContent = `${bot.name} (${Math.round(bot.rating)})`;
-    await sleep(Fx.motionOK() ? 600 : 100);
+    await sleep(900);
+    $('seek-title').textContent = `Opponent found: ${bot.name} (${Math.round(bot.rating)})`;
+    await sleep(500);
     $('dlg-seek').close();
     startGame({ tcId, bot });
   }
   $('tc-grid').addEventListener('click', (e) => { const b = e.target.closest('.tc'); if (b) seekAndPlay(b.dataset.tc); });
   $('variants').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) { S.settings.variant = b.dataset.variant; save.settings(); renderLobby(); } });
-  $('bot-list').addEventListener('click', (e) => { const b = e.target.closest('.bot'); if (b && S.dict) startGame({ bot: botById(b.dataset.bot) }); });
+  const pickBot = (e) => { const r = e.target.closest('tr[data-bot]'); if (r && S.dict) startGame({ bot: botById(r.dataset.bot) }); };
+  $('bot-list').addEventListener('click', pickBot);
+  $('bot-list').addEventListener('keydown', (e) => { if (e.key === 'Enter') pickBot(e); });
   $('recent').addEventListener('click', (e) => { const li = e.target.closest('li[data-h]'); if (li) openReview(S.history[+li.dataset.h]); });
 
   $('skin-list').addEventListener('click', (e) => {
@@ -870,13 +861,13 @@ import * as Fx from './anim.js';
   $('opt-coords').addEventListener('change', (e) => { S.settings.coords = e.target.checked; save.settings(); $('frame').classList.toggle('nocoords', !e.target.checked); });
   $('opt-annotate').addEventListener('change', (e) => { S.settings.annotate = e.target.checked; save.settings(); });
   $('btn-reset-me').addEventListener('click', async () => {
-    if (!(await confirmBox('Reset your ratings and history?', '<p>All your ratings go back to 1200 and your recent games are cleared.</p>', 'Reset'))) return;
+    if (!(await confirmBox('Reset ratings and history?', '<p>All ratings return to 1200 and game history is deleted.</p>', 'Reset'))) return;
     S.me = { ratings: Object.fromEntries(CATS.map((c) => [c, 1200])), games: Object.fromEntries(CATS.map((c) => [c, 0])), wins: 0, losses: 0, draws: 0 };
     S.history = []; save.me(); save.history(); renderSideMe(); renderLobby(); renderLeaderboard();
   });
   $('btn-pro').addEventListener('click', async () => {
     const res = await S.monet.purchasePro();
-    showMsg('Pro is on the way', res.ok ? '<p>Thank you – Pro is now active.</p>' : '<p>Everything is free during early access: no ads, every theme, unlimited hints and full game review. The upgrade will appear here when it launches.</p>');
+    showMsg('Letterfield Pro', res.ok ? '<p>Pro is now active.</p>' : '<p>Pro is not on sale yet. All features are currently free.</p>');
   });
 
   $('btn-sim').addEventListener('click', async () => {

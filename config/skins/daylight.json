@@ -1,21 +1,22 @@
 {
   "id": "daylight",
-  "name": "Daylight",
-  "description": "Light, crisp and neutral, with a confident blue.",
+  "name": "Light",
+  "description": "Default light theme.",
   "boardTheme": "paper",
   "dark": false,
   "tokens": {
-    "bg": "#f2f3f5",
+    "bg": "#efeeec",
     "side": "#ffffff",
     "surface": "#ffffff",
-    "surface2": "#f6f7f9",
-    "line": "#e1e4e8",
-    "ink": "#14181d",
-    "muted": "#5c6670",
-    "accent": "#2458e6",
+    "surface2": "#f4f3f1",
+    "line": "#dddbd7",
+    "ink": "#1d1c1a",
+    "muted": "#6b6862",
+    "accent": "#2a6cc7",
     "accentInk": "#ffffff",
-    "good": "#1d8a55",
-    "bad": "#c8382b",
-    "hover": "#eef1f5"
+    "good": "#3d8b2f",
+    "bad": "#c4372f",
+    "hover": "#ebe9e6",
+    "warn": "#b88a00"
   }
 }

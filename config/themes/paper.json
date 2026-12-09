@@ -3,10 +3,21 @@
   "name": "Paper Kite",
   "price": null,
   "tokens": {
-    "housing": "#e6e1d6", "board": "#d4cdbd", "cell": "#f7f4ec", "cellLine": "#cfc6b2",
-    "tile": "#2a2d3a", "tileEdge": "#11131a", "tileInk": "#f7f4ec", "wildInk": "#ffb38a",
-    "fresh": "#e0604a", "ghost": "rgba(224,96,74,.45)",
-    "L2": "#b9dccf", "L3": "#6fb3a3", "W2": "#f3c9a6", "W3": "#e0805f", "start": "#f3c9a6",
+    "housing": "#e6e1d6",
+    "board": "#c9c1ad",
+    "cell": "#e9e4d6",
+    "cellLine": "#c9c1ad",
+    "tile": "#f6e7c1",
+    "tileEdge": "#cfb27a",
+    "tileInk": "#2a2116",
+    "wildInk": "#b0453a",
+    "fresh": "#e0604a",
+    "ghost": "rgba(224,96,74,.45)",
+    "L2": "#a9cfc4",
+    "L3": "#5fa596",
+    "W2": "#f0c08f",
+    "W3": "#d9785a",
+    "start": "#f0c08f",
     "premiumInk": "#2a2d3a"
   }
 }

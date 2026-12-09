@@ -1,21 +1,22 @@
 {
   "id": "harbour",
-  "name": "Harbour",
-  "description": "Deep navy with brass accents – the original Letterfield look.",
+  "name": "Navy",
+  "description": "Dark blue variant.",
   "boardTheme": "harbour",
   "dark": true,
   "tokens": {
-    "bg": "#0e1b29",
-    "side": "#0a1520",
-    "surface": "#132536",
-    "surface2": "#1a3047",
-    "line": "#24405c",
-    "ink": "#e7eef4",
-    "muted": "#9db2c5",
-    "accent": "#e8a93a",
-    "accentInk": "#1b1305",
-    "good": "#6fd1a4",
-    "bad": "#ff8c7e",
-    "hover": "#1d364f"
+    "bg": "#141c26",
+    "side": "#0f161e",
+    "surface": "#1b2531",
+    "surface2": "#222e3c",
+    "line": "#2c3a4a",
+    "ink": "#e3e8ee",
+    "muted": "#93a1b0",
+    "accent": "#3d7fd9",
+    "accentInk": "#ffffff",
+    "good": "#6aa84f",
+    "bad": "#d9534f",
+    "hover": "#263343",
+    "warn": "#e6b422"
   }
 }

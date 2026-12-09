@@ -5,15 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Letterfield</title>
 <meta name="claude:search" content="An online word-building board game site laid out like a chess server: a sidebar, a lobby of time controls (bullet, blitz, rapid, classical), rated games against bots with clocks, move lists with post-game accuracy review, daily word puzzles, live bot TV and a leaderboard. Three site styles and four board themes.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Zilla+Slab:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div class="app">
   <aside class="side">
-    <a class="logo" href="#play"><span class="mark" aria-hidden="true"><i>L</i><i>F</i></span><span id="brand-name">Letterfield</span></a>
+    <a class="logo" href="#play"><span class="logo-tile" aria-hidden="true">L</span><span id="brand-name">Letterfield</span></a>
     <nav class="nav" id="nav">
       <a href="#play" data-route="play"><svg viewBox="0 0 24 24"><path d="M5 4h6v6H5zM13 4h6v6h-6zM5 14h6v6H5z"/><path d="M13 17h6M16 14v6"/></svg>Play</a>
       <a href="#puzzles" data-route="puzzles"><svg viewBox="0 0 24 24"><path d="M9 4h6v3a2 2 0 1 0 0 4v-1h4v10H5V10h4v1a2 2 0 1 0 0-4z"/></svg>Puzzles</a>
@@ -39,11 +36,12 @@
           <h2 class="sec">Variant</h2>
           <div class="variants" id="variants" role="radiogroup" aria-label="Variant"></div>
           <h2 class="sec">Challenge a bot</h2>
-          <div class="bot-list" id="bot-list"></div>
+          <div class="card flush"><table class="bots" id="bot-list"><tbody></tbody></table></div>
         </div>
         <div class="lobby-aside">
           <div class="card" id="ratings-card"></div>
           <a class="card puzzle-teaser" href="#puzzles" id="daily-teaser"></a>
+          <div class="card"><h3>Top bots</h3><table class="mini-lb" id="mini-lb"></table></div>
           <div class="card"><h3>Recent games</h3><ol class="recent" id="recent"></ol></div>
         </div>
       </div>
@@ -69,7 +67,7 @@
             <div class="puzzle-box" id="puzzle-box" hidden></div>
             <div class="moves-wrap"><table class="moves" id="moves"><tbody></tbody></table></div>
             <div class="review-nav" id="review-nav" hidden>
-              <button class="ic" data-step="first" aria-label="First move">⏮</button><button class="ic" data-step="prev" aria-label="Previous move">◀</button><button class="ic" data-step="next" aria-label="Next move">▶</button><button class="ic" data-step="last" aria-label="Last move">⏭</button>
+              <button class="ic" data-step="first" aria-label="First move"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM19 5v14l-9-7z"/></svg></button><button class="ic" data-step="prev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M16 5v14l-9-7z"/></svg></button><button class="ic" data-step="next" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M8 5v14l9-7z"/></svg></button><button class="ic" data-step="last" aria-label="Last move"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5v14l9-7z"/></svg></button>
             </div>
           </div>
           <p class="status" id="status" role="status">Loading the word list…</p>
@@ -82,14 +80,14 @@
     <section class="view" id="view-leaderboard" hidden>
       <div class="page">
         <h1>Leaderboard</h1>
-        <p class="lead">Every bot has a hidden strength – a randomised Elo that sets its vocabulary and judgement. Its rating is earned from results. Simulate games to see the table settle.</p>
+        <p class="lead">Strength is the hidden Elo a bot plays at. Rating is what it has earned from results.</p>
         <div class="card sim">
           <label>Games <select id="sim-count"><option>10</option><option selected>50</option><option>200</option><option>500</option></select></label>
           <label>Variant <select id="sim-mode"></select></label>
           <button class="btn primary" id="btn-sim">Simulate</button>
           <div class="progress" id="sim-progress" hidden><div class="bar"><i id="sim-bar"></i></div><span id="sim-text"></span></div>
         </div>
-        <div class="card flush"><div class="scroll"><table class="lb" id="leaderboard"><thead><tr><th>#</th><th>Player</th><th>Tier</th><th class="n">Rating</th><th class="n">Strength</th><th class="n">Games</th><th class="n">W–L–D</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="card flush"><div class="scroll"><table class="lb" id="leaderboard"><thead><tr><th>#</th><th>Player</th><th class="n">Rating</th><th class="n">Strength</th><th class="n">Games</th><th class="n">W–L–D</th></tr></thead><tbody></tbody></table></div></div>
         <div class="row-btns"><button class="btn" id="btn-new-roster">New random roster</button><button class="btn" id="btn-reset-ratings">Reset bot ratings</button></div>
       </div>
     </section>
@@ -99,8 +97,8 @@
       <div class="page">
         <h1>Store</h1>
         <div class="pro-card">
-          <div><h2>Letterfield Pro</h2><p>No ads, every theme, unlimited hints and full game review. Everything is free during early access.</p></div>
-          <button class="btn primary" id="btn-pro">Get Pro</button>
+          <div><h2>Letterfield Pro</h2><p>No ads, all board themes and unlimited hints. Currently free for everyone.</p></div>
+          <button class="btn primary" id="btn-pro">Upgrade</button>
         </div>
         <h2 class="sec">Board themes</h2><div class="opt-grid" id="store-themes"></div>
         <h2 class="sec">Power-ups</h2><ul class="powerups" id="powerup-list"></ul>
@@ -117,9 +115,9 @@
         <div class="opt-grid" id="theme-list"></div>
         <h2 class="sec">Gameplay</h2>
         <div class="card toggles">
-          <label class="toggle"><input type="checkbox" id="opt-anim" checked><span>Animations<small>Also off when your device asks for reduced motion.</small></span></label>
-          <label class="toggle"><input type="checkbox" id="opt-coords" checked><span>Board coordinates<small>Letters along the bottom, numbers up the side.</small></span></label>
-          <label class="toggle"><input type="checkbox" id="opt-annotate" checked><span>Analyse my games<small>Records the best play each turn for the post-game review.</small></span></label>
+          <label class="toggle"><input type="checkbox" id="opt-anim" checked><span>Animations<small>Off automatically if your device is set to reduce motion.</small></span></label>
+          <label class="toggle"><input type="checkbox" id="opt-coords" checked><span>Board coordinates</span></label>
+          <label class="toggle"><input type="checkbox" id="opt-annotate" checked><span>Computer analysis<small>Needed for accuracy and move grades after a game.</small></span></label>
         </div>
         <h2 class="sec">Data</h2>
         <div class="row-btns"><button class="btn" id="btn-reset-me">Reset my ratings and history</button></div>
@@ -129,9 +127,9 @@
 </div>
 
 <dialog id="dlg-wild"><form method="dialog"><h2>Choose a letter for the wild tile</h2><div class="letters" id="wild-letters"></div><button class="btn" value="cancel">Cancel</button></form></dialog>
-<dialog id="dlg-swap"><form method="dialog"><h2>Swap tiles</h2><p>Pick the tiles to return to the bag. You will miss this turn.</p><div class="rack small" id="swap-rack"></div><div class="row-btns"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok">Swap</button></div></form></dialog>
+<dialog id="dlg-swap"><form method="dialog"><h2>Swap tiles</h2><p>Select tiles to return to the bag. This uses your turn.</p><div class="rack small" id="swap-rack"></div><div class="row-btns"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok">Swap</button></div></form></dialog>
 <dialog id="dlg-msg"><form method="dialog"><h2 id="msg-title"></h2><div id="msg-body"></div><div class="row-btns" id="msg-btns"><button class="btn primary" value="ok">OK</button></div></form></dialog>
-<dialog id="dlg-seek"><div class="seek"><div class="spinner" aria-hidden="true"></div><h2 id="seek-title">Finding an opponent…</h2><p id="seek-sub"></p></div></dialog>
+<dialog id="dlg-seek"><div class="seek"><div class="spinner" aria-hidden="true"></div><h2 id="seek-title">Seeking opponent</h2><p id="seek-sub"></p></div></dialog>
 
 <script type="module" src="ui/app.js"></script>
 </body>

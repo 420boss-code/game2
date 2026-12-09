@@ -9,10 +9,10 @@ against the original WORD.LST distribution.
 It is not an official dictionary of any commercial word game.
 
 ## Fonts
-Outfit and Zilla Slab, loaded from Google Fonts, are licensed under the SIL Open Font License 1.1.
+None bundled: the interface uses each device's system fonts.
 
 ## Original to this project
-- Name (placeholder), logo mark, colours and themes.
+- Name (placeholder), logo mark, colours, site styles and board themes. No code, artwork, icons or colour schemes from other game sites.
 - Board layouts (`meridian-15`, `pocket-11`), tile distribution (102 tiles) and letter values.
 - Rule parameters (full-rack bonus 40/30, scoreless-turn limits, turn limit in Sprint).
 

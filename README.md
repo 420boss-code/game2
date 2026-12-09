@@ -45,7 +45,7 @@ tools/simulate.mjs           Run a bot league in Node: node tools/simulate.mjs 1
 - **Puzzles:** a daily puzzle (the same for everyone on a given date) and endless training – find the highest-scoring play. Puzzles have their own rating.
 - **Watch:** live bot-versus-bot TV at 1×–8× speed.
 - **Leaderboard:** bots and you in one table, plus the league simulator.
-- **Appearance:** three site styles (Midnight, Harbour, Daylight, or Automatic) in `config/skins/`, and four board themes in `config/themes/`.
+- **Appearance:** three site styles (Dark, Light, Navy, or System) in `config/skins/`, and four board themes in `config/themes/`. The interface follows common online-chess conventions – flat panels, system fonts, plain clocks, last-move highlights – without copying any particular site's branding, colours or assets.
 
 ## Running it
 

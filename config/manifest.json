@@ -2,7 +2,7 @@
   "brand": {
     "name": "Letterfield",
     "isPlaceholder": true,
-    "tagline": "Play words. Earn your rating.",
+    "tagline": "",
     "_note": "Working title only. Run a trademark search before launch and change it here."
   },
   "defaultMode": "classic",

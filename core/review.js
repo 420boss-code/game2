@@ -1,8 +1,8 @@
 // Post-game review: classify each play against the best available play and compute accuracy, chess-style.
 export const GRADES = [
-  { id: 'best', min: 1, label: 'Best', mark: '★' },
-  { id: 'excellent', min: 0.9, label: 'Excellent', mark: '!' },
-  { id: 'good', min: 0.7, label: 'Good', mark: '✓' },
+  { id: 'best', min: 1, label: 'Best', mark: '' },
+  { id: 'excellent', min: 0.9, label: 'Excellent', mark: '' },
+  { id: 'good', min: 0.7, label: 'Good', mark: '' },
   { id: 'inaccuracy', min: 0.5, label: 'Inaccuracy', mark: '?!' },
   { id: 'mistake', min: 0.25, label: 'Mistake', mark: '?' },
   { id: 'blunder', min: -Infinity, label: 'Blunder', mark: '??' },

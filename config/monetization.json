@@ -3,7 +3,7 @@
   "everythingFree": true,
   "ads": {
     "enabled": false,
-    "showReservedSlots": true,
+    "showReservedSlots": false,
     "slots": {
       "banner-top": {
         "type": "banner",
