@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letterfield</title>
+<meta name="claude:search" content="A word-building board game: place letter tiles on a 15 by 15 grid to make crossword-style words against computer opponents with randomised Elo ratings. A league tab simulates bot-versus-bot games and ranks the bots; you can also watch two bots play move by move. Night-harbour colours, ivory tiles, a slab typeface.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Zilla+Slab:wght@600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"><i>L</i><i>F</i></span><div><h1 id="brand-name">Letterfield</h1><p id="brand-tag">A word-building board game</p></div></div>
+  <div class="me" id="me-card" aria-live="polite"></div>
+</header>
+
+<div class="ad-slot ad-banner" data-slot="banner-top" hidden><span>Sponsor space reserved · ads off</span><span class="slot-size"></span></div>
+
+<main class="stage">
+  <section class="table" id="table" aria-label="Game board">
+    <div class="players" id="players"></div>
+    <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Board"></div></div>
+    <p class="status" id="status" role="status">Loading the word list…</p>
+    <div class="rack-row">
+      <div class="rack" id="rack" aria-label="Your tiles"></div>
+    </div>
+    <div class="actions" id="actions">
+      <button class="btn primary" id="btn-play" disabled>Play word</button>
+      <button class="btn" id="btn-recall">Recall</button>
+      <button class="btn" id="btn-shuffle">Shuffle</button>
+      <button class="btn" id="btn-swap">Swap</button>
+      <button class="btn" id="btn-pass">Pass</button>
+      <button class="btn hint" id="btn-hint">Hint</button>
+    </div>
+    <div class="actions watch" id="watch-actions" hidden>
+      <button class="btn" id="btn-watch-pause">Pause</button>
+      <label class="speed">Speed <select id="watch-speed"><option value="1400">Slow</option><option value="650" selected>Normal</option><option value="180">Fast</option></select></label>
+      <button class="btn" id="btn-watch-stop">Stop watching</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-game" aria-selected="true" aria-controls="pane-game">Game</button>
+      <button role="tab" id="tab-league" aria-selected="false" aria-controls="pane-league">Bot league</button>
+      <button role="tab" id="tab-extras" aria-selected="false" aria-controls="pane-extras">Extras</button>
+    </nav>
+
+    <div class="pane" id="pane-game" role="tabpanel">
+      <form class="setup" id="setup">
+        <label>Opponent <select id="opt-opponent"></select></label>
+        <label>Mode <select id="opt-mode"></select></label>
+        <label>Theme <select id="opt-theme"></select></label>
+        <button class="btn primary" type="submit">New game</button>
+      </form>
+      <p class="mode-note" id="mode-note"></p>
+      <h2>Moves</h2>
+      <ol class="log" id="log"></ol>
+      <details class="tracker" id="tracker"><summary>Tile tracker</summary><div id="tracker-body"></div></details>
+    </div>
+
+    <div class="pane" id="pane-league" role="tabpanel" hidden>
+      <p class="note">Each bot has a hidden <b>strength</b> – a randomised Elo that sets its vocabulary and how well it chooses moves. Its <b>rating</b> is earned from results.</p>
+      <div class="sim">
+        <label>Games <select id="sim-count"><option>10</option><option selected>50</option><option>200</option><option>500</option></select></label>
+        <label>Mode <select id="sim-mode"></select></label>
+        <button class="btn primary" id="btn-sim">Simulate</button>
+      </div>
+      <div class="progress" id="sim-progress" hidden><div class="bar"><i id="sim-bar"></i></div><span id="sim-text"></span></div>
+      <div class="scroll"><table class="table-lb" id="leaderboard"><thead><tr><th>#</th><th>Bot</th><th class="n">Strength</th><th class="n">Rating</th><th class="n">W–L–D</th></tr></thead><tbody></tbody></table></div>
+      <div class="watch-setup">
+        <label>Bot A <select id="watch-a"></select></label>
+        <label>Bot B <select id="watch-b"></select></label>
+        <button class="btn" id="btn-watch">Watch match</button>
+      </div>
+      <p class="recent" id="sim-recent"></p>
+      <div class="row-btns"><button class="btn quiet" id="btn-new-roster">New random roster</button><button class="btn quiet" id="btn-reset-ratings">Reset ratings to strength</button></div>
+    </div>
+
+    <div class="pane" id="pane-extras" role="tabpanel" hidden>
+      <div class="pro-card">
+        <h2>Letterfield Pro</h2>
+        <p>No ads, every theme and unlimited hints. During early access everything is already free.</p>
+        <button class="btn primary" id="btn-pro">Upgrade</button>
+      </div>
+      <h2>Themes</h2>
+      <div class="themes" id="theme-list"></div>
+      <h2>Settings</h2>
+      <label class="toggle"><input type="checkbox" id="opt-anim" checked> Animations <small>Also off when your device asks for reduced motion.</small></label>
+      <h2>Power-ups</h2>
+      <ul class="powerups" id="powerup-list"></ul>
+    </div>
+
+    <div class="ad-slot ad-side" data-slot="sidebar" hidden><span>Sponsor space reserved · ads off</span><span class="slot-size"></span></div>
+  </aside>
+</main>
+
+<footer class="foot">Word list: ENABLE (public domain). Board layouts, tile values and artwork are original to this project.</footer>
+
+<dialog id="dlg-wild"><form method="dialog"><h2>Choose a letter for the wild tile</h2><div class="letters" id="wild-letters"></div><button class="btn quiet" value="cancel">Cancel</button></form></dialog>
+<dialog id="dlg-swap"><form method="dialog"><h2>Swap tiles</h2><p>Pick the tiles to return to the bag. You will miss this turn.</p><div class="rack small" id="swap-rack"></div><div class="row-btns"><button class="btn quiet" value="cancel">Cancel</button><button class="btn primary" value="ok" id="swap-ok">Swap</button></div></form></dialog>
+<dialog id="dlg-msg"><form method="dialog"><h2 id="msg-title"></h2><div id="msg-body"></div><div class="row-btns"><button class="btn primary" value="ok">OK</button></div></form></dialog>
+
+<script type="module" src="ui/app.js"></script>
+</body>
+</html>

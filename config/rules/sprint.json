@@ -1,0 +1,15 @@
+{
+  "id": "sprint",
+  "name": "Sprint",
+  "description": "Short game: compact board, 12 turns each, smaller bonus.",
+  "board": "pocket-11",
+  "tileset": "standard-en",
+  "dictionary": "enable",
+  "rackSize": 7,
+  "minWordLength": 2,
+  "fullRackBonus": 30,
+  "maxScorelessTurns": 4,
+  "turnLimit": 24,
+  "exchangeMinBag": 7,
+  "endgame": { "goOutGainsOpponentRacks": true, "subtractOwnRack": true }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "meridian-15",
+  "name": "Meridian",
+  "description": "Original 15×15 layout: letter triples in the corners, word triples on the edges.",
+  "size": 15,
+  "legend": {
+    ".": {},
+    "d": { "letter": 2, "label": "L2" },
+    "t": { "letter": 3, "label": "L3" },
+    "W": { "word": 2, "label": "W2" },
+    "X": { "word": 3, "label": "W3" },
+    "*": { "word": 2, "label": "", "start": true }
+  },
+  "grid": [
+    "t...X..d..X...t",
+    "..W.d.....d.W..",
+    ".W...t...t...W.",
+    ".....d.W.d.....",
+    "Xd...........dX",
+    "..td...t...dt..",
+    "......d.d......",
+    "d..W.t.*.t.W..d",
+    "......d.d......",
+    "..td...t...dt..",
+    "Xd...........dX",
+    ".....d.W.d.....",
+    ".W...t...t...W.",
+    "..W.d.....d.W..",
+    "t...X..d..X...t"
+  ]
+}

@@ -1,0 +1,163 @@
+/*
+VOICE   calm, crafted, a little nautical: a well-made board game box, not an app dashboard.
+IDEA    a wooden game table at night by the harbour – the board is a lit chart on a dark housing.
+PICTURE the board itself, large, with bevelled ivory tiles and coloured premium squares.
+COLOUR  deep harbour navy dominant, ivory tiles as support, amber lamplight as the one accent; sand by day.
+TYPE    Zilla Slab for tiles and titles (stamped letters), Outfit for interface text.
+LAYOUT  board left and large, a tabbed panel right; below 900px the panel drops under the board.
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#efe8da,#0c1824);--ink:light-dark(#13263a,#e7edf2);--muted:light-dark(#53606d,#9fb0bf);
+  --panel:light-dark(#fbf7ef,#132536);--line:light-dark(#d9cfbd,#233a51);--accent:#e8a93a;--accent-ink:#1b1305;
+  --good:light-dark(#2c7a5a,#6fd1a4);--bad:light-dark(#b5473c,#ff8c7e);
+  /* board theme tokens: overwritten from config/themes/*.json */
+  --housing:#13263a;--board:#1c3550;--cell:#234262;--cellLine:#10223a;--tile:#f3ecdc;--tileEdge:#c9b993;--tileInk:#13263a;
+  --wildInk:#b0453a;--fresh:#ffd36b;--ghost:rgba(255,211,107,.55);--L2:#3a8f8a;--L3:#1f6f9c;--W2:#c98a2e;--W3:#b5473c;--start:#c98a2e;--premiumInk:#eef5f7;
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+h1,h2{font-family:"Zilla Slab",Georgia,serif;margin:0;line-height:1.1}
+h2{font-size:20px;margin:18px 0 8px}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px max(3vw,14px)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font-size:30px}.brand p{margin:0;color:var(--muted);font-size:14px}
+.mark{display:flex;gap:3px}.mark i{font:700 20px/1 "Zilla Slab",serif;font-style:normal;width:32px;height:34px;display:grid;place-items:center;background:var(--tile);color:var(--tileInk);border-radius:6px;box-shadow:inset 0 -3px 0 var(--tileEdge),0 2px 4px rgba(0,0,0,.25)}
+.mark i+i{transform:translateY(4px) rotate(4deg)}
+.me{display:flex;gap:14px;align-items:baseline;color:var(--muted);font-size:14px}.me b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+
+.ad-slot{border:1.5px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px;display:flex;justify-content:center;align-items:center;gap:10px;text-align:center}
+.ad-slot[data-state=live]{border-style:solid}
+.ad-banner{margin:0 max(3vw,14px) 12px;min-height:56px}
+.ad-side{min-height:120px;margin-top:20px}
+.slot-size{opacity:.7}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:clamp(14px,2vw,28px);padding:0 max(3vw,14px) 20px;align-items:start;max-width:1320px;margin:0 auto}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+
+.table{position:relative;background:radial-gradient(120% 80% at 30% 0%,color-mix(in srgb,var(--housing) 70%,#fff 8%),var(--housing));border-radius:22px;padding:clamp(10px,2vw,22px);box-shadow:0 20px 40px -20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);color:#eef3f6}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.pl{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid transparent;transition:border-color .2s}
+.pl.turn{border-color:var(--accent);background:rgba(232,169,58,.12)}
+.pl .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.pl .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .sub{font-size:13px;opacity:.75;white-space:nowrap}
+.pl .sc{margin-left:auto;font:700 26px/1 "Zilla Slab",serif;font-variant-numeric:tabular-nums}
+
+.board-wrap{container-type:inline-size;max-width:min(100%,calc(100vh - 150px));min-width:min(100%,300px);margin:0 auto}
+.board{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px;padding:6px;background:var(--cellLine);border-radius:12px;aspect-ratio:1;box-shadow:0 0 0 4px var(--board)}
+.cell{position:relative;border:0;padding:0;border-radius:3px;background:var(--cell);color:var(--premiumInk);display:grid;place-items:center;font:600 calc(100cqi / var(--n) * .27)/1 Outfit,sans-serif;cursor:pointer;aspect-ratio:1}
+.cell[data-k=L2]{background:var(--L2)}.cell[data-k=L3]{background:var(--L3)}.cell[data-k=W2]{background:var(--W2)}.cell[data-k=W3]{background:var(--W3)}.cell[data-k=start]{background:var(--start)}
+.cell[data-k=start]::before{content:"✦";font-size:calc(100cqi / var(--n) * .55)}
+.cell:focus-visible{outline:3px solid var(--accent);outline-offset:1px;z-index:2}
+.cell.ghost::after{content:attr(data-g);position:absolute;inset:8%;border-radius:4px;background:var(--ghost);color:var(--tileInk);display:grid;place-items:center;font:700 calc(100cqi / var(--n) * .5)/1 "Zilla Slab",serif}
+.tile{position:absolute;inset:4%;border-radius:12%;background:var(--tile);color:var(--tileInk);display:grid;place-items:center;box-shadow:inset 0 -2px 0 var(--tileEdge),inset 0 1px 0 rgba(255,255,255,.6),0 1px 2px rgba(0,0,0,.35);font:700 calc(100cqi / var(--n) * .55)/1 "Zilla Slab",serif}
+.tile sub{position:absolute;right:9%;bottom:6%;font:600 calc(100cqi / var(--n) * .2)/1 Outfit,sans-serif}
+.tile.wild{color:var(--wildInk)}
+.tile.fresh{box-shadow:inset 0 -2px 0 var(--tileEdge),0 0 0 2px var(--fresh)}
+.tile.pending{transform:translateY(-6%);box-shadow:inset 0 -2px 0 var(--tileEdge),0 0 0 2px var(--accent),0 4px 8px rgba(0,0,0,.4)}
+/* motion: every animation below is off under reduced motion or the Extras toggle */
+.tile.drop{animation:drop .42s cubic-bezier(.2,.9,.3,1.25) var(--d,0ms) backwards}
+@keyframes drop{from{transform:translateY(-70%) scale(1.35) rotate(-8deg);opacity:0;box-shadow:0 14px 18px rgba(0,0,0,.45)}}
+.tile.pop{animation:pop .22s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes pop{from{transform:scale(.4)}}
+.rtile.deal{animation:deal .45s cubic-bezier(.2,.9,.3,1.2) var(--d,0ms) backwards}
+@keyframes deal{from{transform:translateY(60px) rotate(12deg);opacity:0}}
+.cell.ghost::after{animation:glow 1.4s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.55}to{opacity:1}}
+.pl.turn{animation:turn 1.8s ease-in-out infinite}
+@keyframes turn{50%{box-shadow:0 0 0 4px rgba(232,169,58,.18)}}
+.float{position:absolute;z-index:20;pointer-events:none;font:700 26px/1 "Zilla Slab",serif;color:var(--fresh);text-shadow:0 2px 6px rgba(0,0,0,.6);white-space:nowrap}
+.float.big{font-size:40px}
+.spark{position:absolute;z-index:19;width:9px;height:9px;border-radius:2px;pointer-events:none}
+dialog[open]{animation:dlg .32s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes dlg{from{transform:translateY(20px) scale(.92);opacity:0}}
+.tabs button{transition:color .2s,border-color .25s}
+.pane{animation:pane .25s ease-out}
+@keyframes pane{from{opacity:0;transform:translateY(6px)}}
+:root[data-motion=off] *,:root[data-motion=off] *::before,:root[data-motion=off] *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.status{min-height:24px;margin:12px 2px 8px;font-size:15px;text-align:center}
+.status .ok{color:#8fe0b6}.status .err{color:#ffab9f}
+.rack-row{display:flex;justify-content:center}
+.rack{display:flex;gap:6px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.25);min-height:66px;flex-wrap:wrap;justify-content:center}
+.rtile{width:48px;height:50px;border:0;border-radius:8px;background:var(--tile);color:var(--tileInk);position:relative;font:700 26px/1 "Zilla Slab",serif;cursor:pointer;box-shadow:inset 0 -3px 0 var(--tileEdge),0 2px 4px rgba(0,0,0,.35);transition:transform .12s}
+.rtile sub{position:absolute;right:5px;bottom:4px;font:600 11px/1 Outfit,sans-serif}
+.rtile[aria-pressed=true]{transform:translateY(-6px);box-shadow:inset 0 -3px 0 var(--tileEdge),0 0 0 3px var(--accent),0 6px 10px rgba(0,0,0,.4)}
+.rtile.hidden{visibility:hidden}
+.rtile:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.rack.small{background:var(--line)}.rack.small .rtile{width:42px;height:44px;font-size:22px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.speed{display:flex;align-items:center;gap:6px}
+
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(127,140,155,.45);background:transparent;cursor:pointer;font-weight:600}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:focus-visible,select:focus-visible,.tabs button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.quiet{font-weight:500}
+.table .btn{color:#eef3f6}.table select{background:rgba(255,255,255,.08);color:#eef3f6;border-color:rgba(127,140,155,.45)}.table option{color:#13263a;background:#fff}.table .btn.primary{color:var(--accent-ink)}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px 18px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px -4px 12px;overflow-x:auto}
+.tabs button{flex:1;min-height:44px;background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;font-weight:600;color:var(--muted);white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.setup,.sim,.watch-setup{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.setup label,.sim label,.watch-setup label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.setup label:first-child{grid-column:1/-1}
+.mode-note,.note,.recent{font-size:14px;color:var(--muted);margin:10px 0}
+.log{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;font-size:15px;border-top:1px solid var(--line)}
+.log li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.log .t{color:var(--muted);font-variant-numeric:tabular-nums}.log .w{font-weight:600;overflow-wrap:anywhere}.log .p{font-variant-numeric:tabular-nums;font-weight:700}
+.log .who{font-weight:400;color:var(--muted)}
+.log:empty::before{content:"No moves yet.";color:var(--muted);display:block;padding:8px 2px}
+.tracker{margin-top:14px}.tracker summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#tracker-body{display:flex;flex-wrap:wrap;gap:4px;font-variant-numeric:tabular-nums}
+#tracker-body span{padding:2px 6px;border-radius:6px;background:var(--line);font-size:14px}#tracker-body span.z{opacity:.35}
+
+.progress{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.scroll{overflow-x:auto;margin:12px 0}
+.table-lb{width:100%;border-collapse:collapse;font-size:15px}
+.table-lb th{text-align:left;font-size:13px;color:var(--muted);font-weight:500;padding:6px 4px;border-bottom:1px solid var(--line)}
+.table-lb td{padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.table-lb .n{text-align:right;font-variant-numeric:tabular-nums}
+.table-lb .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.delta{font-size:12px;margin-left:4px}.delta.up{color:var(--good)}.delta.down{color:var(--bad)}
+.watch-setup{margin-top:14px}.watch-setup .btn{grid-column:1/-1}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+.pro-card{border-radius:14px;padding:16px;background:linear-gradient(140deg,var(--housing),color-mix(in srgb,var(--housing) 70%,var(--accent)));color:#f4f1ea}
+.pro-card h2{margin-top:0}.pro-card p{margin:6px 0 12px;font-size:15px}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.theme{border:2px solid var(--line);border-radius:12px;padding:8px;background:none;cursor:pointer;text-align:left}
+.theme[aria-pressed=true]{border-color:var(--accent)}
+.swatch{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;height:34px;margin-bottom:6px;border-radius:6px;overflow:hidden}
+.theme .tn{font-weight:600}.theme .tp{font-size:13px;color:var(--muted)}
+.toggle{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;font-weight:600}.toggle input{width:20px;height:20px;accent-color:var(--accent)}.toggle small{flex-basis:100%;font-weight:400;color:var(--muted);font-size:13px}
+.powerups{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.powerups li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+.powerups small{display:block;color:var(--muted)}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);align-self:center;white-space:nowrap}
+.badge.on{background:color-mix(in srgb,var(--good) 25%,transparent)}
+
+dialog{border:0;border-radius:16px;padding:20px;background:var(--panel);color:var(--ink);max-width:min(92vw,460px);box-shadow:0 30px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(5,12,20,.6)}
+dialog h2{margin-top:0}
+.letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:12px 0}
+.letters button{min-height:44px;border-radius:8px;border:0;background:var(--tile);color:var(--tileInk);font:700 20px "Zilla Slab",serif;cursor:pointer}
+.result-grid{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:10px 0;font-variant-numeric:tabular-nums}
+.foot{text-align:center;font-size:13px;color:var(--muted);padding:10px 16px 28px}
+
+@media(max-width:600px){
+  .players{grid-template-columns:1fr}
+  .rtile{width:40px;height:44px;font-size:22px}
+  .rack{gap:4px;padding:6px}
+  .btn{padding:0 12px}
+  .brand h1{font-size:26px}
+}

@@ -1,0 +1,12 @@
+{
+  "id": "paper",
+  "name": "Paper Kite",
+  "price": null,
+  "tokens": {
+    "housing": "#e6e1d6", "board": "#d4cdbd", "cell": "#f7f4ec", "cellLine": "#cfc6b2",
+    "tile": "#2a2d3a", "tileEdge": "#11131a", "tileInk": "#f7f4ec", "wildInk": "#ffb38a",
+    "fresh": "#e0604a", "ghost": "rgba(224,96,74,.45)",
+    "L2": "#b9dccf", "L3": "#6fb3a3", "W2": "#f3c9a6", "W3": "#e0805f", "start": "#f3c9a6",
+    "premiumInk": "#2a2d3a"
+  }
+}

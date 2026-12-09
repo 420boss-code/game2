@@ -1,0 +1,28 @@
+{
+  "_note": "Everything is free today. Flip these flags (or replace the provider hooks in ui/monetization.js) when you add ads, purchases or power-ups.",
+  "everythingFree": true,
+  "ads": {
+    "enabled": false,
+    "showReservedSlots": true,
+    "slots": {
+      "banner-top": { "type": "banner", "size": "728x90" },
+      "sidebar": { "type": "rectangle", "size": "300x250" },
+      "interstitial-game-end": { "type": "interstitial", "frequencyGames": 3 }
+    }
+  },
+  "pro": {
+    "enabled": false,
+    "productId": "letterfield_pro_lifetime",
+    "removesAds": true,
+    "unlocksAllThemes": true,
+    "unlimitedHints": true
+  },
+  "hints": { "enabled": true, "freePerGame": null },
+  "powerUps": {
+    "hint":        { "enabled": true,  "label": "Hint",        "description": "Shows the highest-scoring move." },
+    "tileTracker": { "enabled": true,  "label": "Tile tracker", "description": "Shows which tiles are still unseen." },
+    "freeSwap":    { "enabled": false, "label": "Free swap",   "description": "Exchange without losing your turn." },
+    "peek":        { "enabled": false, "label": "Peek",        "description": "See the next tile in the bag." }
+  },
+  "themes": { "storeEnabled": false }
+}

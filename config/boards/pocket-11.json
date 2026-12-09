@@ -1,0 +1,27 @@
+{
+  "id": "pocket-11",
+  "name": "Pocket",
+  "description": "Compact 11×11 layout for short games.",
+  "size": 11,
+  "legend": {
+    ".": {},
+    "d": { "letter": 2, "label": "L2" },
+    "t": { "letter": 3, "label": "L3" },
+    "W": { "word": 2, "label": "W2" },
+    "X": { "word": 3, "label": "W3" },
+    "*": { "word": 2, "label": "", "start": true }
+  },
+  "grid": [
+    "d..X...X..d",
+    "..d..W..d..",
+    ".d..t.t..d.",
+    "X..W...W..X",
+    "..t.d.d.t..",
+    ".W...*...W.",
+    "..t.d.d.t..",
+    "X..W...W..X",
+    ".d..t.t..d.",
+    "..d..W..d..",
+    "d..X...X..d"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "classic",
+  "name": "Classic",
+  "description": "Full game on the Meridian board.",
+  "board": "meridian-15",
+  "tileset": "standard-en",
+  "dictionary": "enable",
+  "rackSize": 7,
+  "minWordLength": 2,
+  "fullRackBonus": 40,
+  "maxScorelessTurns": 6,
+  "turnLimit": null,
+  "exchangeMinBag": 7,
+  "endgame": { "goOutGainsOpponentRacks": true, "subtractOwnRack": true }
+}

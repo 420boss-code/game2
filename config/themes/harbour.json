@@ -1,0 +1,12 @@
+{
+  "id": "harbour",
+  "name": "Harbour",
+  "price": null,
+  "tokens": {
+    "housing": "#13263a", "board": "#1c3550", "cell": "#234262", "cellLine": "#10223a",
+    "tile": "#f3ecdc", "tileEdge": "#c9b993", "tileInk": "#13263a", "wildInk": "#b0453a",
+    "fresh": "#ffd36b", "ghost": "rgba(255,211,107,.55)",
+    "L2": "#3a8f8a", "L3": "#1f6f9c", "W2": "#c98a2e", "W3": "#b5473c", "start": "#c98a2e",
+    "premiumInk": "#eef5f7"
+  }
+}

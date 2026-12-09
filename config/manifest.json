@@ -1,0 +1,15 @@
+{
+  "brand": {
+    "name": "Letterfield",
+    "isPlaceholder": true,
+    "tagline": "A word-building board game",
+    "_note": "Working title only. Run a trademark search before launch and change it here."
+  },
+  "defaultMode": "classic",
+  "defaultTheme": "harbour",
+  "modes": ["classic", "sprint"],
+  "boards": ["meridian-15", "pocket-11"],
+  "tilesets": ["standard-en"],
+  "themes": ["harbour", "paper"],
+  "dictionaries": { "enable": { "file": "data/enable1.txt", "name": "ENABLE (public domain)" } }
+}
