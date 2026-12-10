@@ -5,18 +5,20 @@
   "boardTheme": "paper",
   "dark": false,
   "tokens": {
-    "bg": "#efeeec",
+    "bg": "#ecebe8",
     "side": "#ffffff",
     "surface": "#ffffff",
-    "surface2": "#f4f3f1",
-    "line": "#dddbd7",
+    "surface2": "#e4e2df",
+    "line": "#dcdad6",
     "ink": "#1d1c1a",
     "muted": "#6b6862",
-    "accent": "#23695c",
+    "accent": "#4c7d2a",
     "accentInk": "#ffffff",
     "good": "#3d8b2f",
     "bad": "#c4372f",
-    "hover": "#ebe9e6",
-    "warn": "#b88a00"
+    "hover": "#dddbd7",
+    "warn": "#b88a00",
+    "accentEdge": "#365c1d",
+    "btnEdge": "#c6c3be"
   }
 }

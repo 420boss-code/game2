@@ -2,8 +2,8 @@
    Colours come from config/skins; anything here is the fallback (Dark).
    Keep the board the most colourful thing on screen. */
 :root{color-scheme:dark;
-  --bg:#1f1e1c;--side:#191816;--surface:#2a2926;--surface2:#32302d;--line:#3b3935;--ink:#e6e4e0;--muted:#a09d97;
-  --accent:#2f7d6d;--accentInk:#fff;--good:#6aa84f;--bad:#d9534f;--hover:#363431;--warn:#e6b422;
+  --bg:#302e2b;--side:#262421;--surface:#262421;--surface2:#3c3a37;--line:#3d3a36;--ink:#f2f1ef;--muted:#a5a39f;
+  --accent:#5a8c33;--accentEdge:#3e6623;--btnEdge:#1f1d1b;--accentInk:#fff;--good:#6aa84f;--bad:#d9534f;--hover:#363431;--warn:#e6b422;
   --housing:#3a2a1f;--board:#4a3526;--cell:#6b4c35;--cellLine:#3a2a1f;--tile:#f2e4c4;--tileEdge:#c7aa76;--tileInk:#2b1d12;
   --wildInk:#a3402d;--fresh:#ffcf6e;--ghost:rgba(255,207,110,.5);--L2:#6f8f7e;--L3:#3f6a78;--W2:#b5853b;--W3:#9b4330;--start:#b5853b;--premiumInk:#f7efe0;
   --lastMove:rgba(240,215,90,.38);
@@ -378,3 +378,28 @@ dialog h2{font-size:17px}
 .cookies label{display:flex;gap:8px;align-items:flex-start;color:var(--ink)}.cookies label small{display:block;color:var(--muted)}
 .cookies input{accent-color:var(--accent);margin-top:2px}
 @media(max-width:1000px){.cookies{left:12px;right:12px;bottom:12px;width:auto}}
+
+/* Heavier, chunkier finish: bold type, rounded corners, buttons with a solid bottom edge. */
+body{font-weight:500}
+h1{font-size:26px;font-weight:800;letter-spacing:-.015em}
+h2{font-weight:700}
+.sec{font-weight:700;font-size:14px;color:var(--ink);opacity:.82}
+.nav a{font-weight:700;font-size:15px;color:color-mix(in srgb,var(--ink) 78%,transparent);border-radius:0 6px 6px 0;margin-right:8px}
+.nav a[aria-current=page]{background:var(--hover)}
+.logo{font-weight:800;font-size:19px}
+.card,.tc,.variants,.panel,.chat-card,.item,.opt,.cookies{border-radius:6px}
+.btn{border-radius:6px;font-weight:700;box-shadow:inset 0 -3px 0 var(--btnEdge,rgba(0,0,0,.25));padding-bottom:3px;transition:filter .1s,transform .05s}
+.btn:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 -2px 0 var(--btnEdge,rgba(0,0,0,.25))}
+.btn.primary{background:var(--accent);box-shadow:inset 0 -4px 0 var(--accentEdge,rgba(0,0,0,.3));font-weight:800;font-size:15px;text-shadow:0 1px 0 rgba(0,0,0,.25);padding-bottom:4px}
+.btn.primary:active:not(:disabled){box-shadow:inset 0 -2px 0 var(--accentEdge,rgba(0,0,0,.3))}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08)}
+.tc{box-shadow:inset 0 -3px 0 var(--btnEdge,rgba(0,0,0,.25))}
+.tc b{font-weight:700;font-size:28px}
+.tc span{font-weight:600}
+.chip{font-weight:700}
+.chip[aria-checked=true]{box-shadow:inset 0 -3px 0 var(--accentEdge,rgba(0,0,0,.3))}
+select{border-radius:6px}
+.av{border-radius:4px}
+.clock{border-radius:5px;font-weight:700}
+.pbar .nm,.who{font-weight:700}
+.coin-chip{border-radius:6px}

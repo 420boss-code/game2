@@ -17,6 +17,8 @@
     "good": "#6aa84f",
     "bad": "#d9534f",
     "hover": "#263343",
-    "warn": "#e6b422"
+    "warn": "#e6b422",
+    "accentEdge": "#25569a",
+    "btnEdge": "#0e1622"
   }
 }

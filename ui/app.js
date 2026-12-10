@@ -4,6 +4,7 @@ import { storage, PROGRESS_KEYS } from './storage.js';
 import { pickProvider, pickSupabase } from './online.js';
 import { createMonetization } from './monetization.js';
 import { createConsent } from './consent.js';
+import * as Snd from './sound.js';
 import * as Fx from './anim.js';
 
 {
@@ -109,7 +110,7 @@ import * as Fx from './anim.js';
     $('brand-name').textContent = m.brand.name;
     document.title = m.brand.name;
 
-    S.settings = { skin: null, theme: null, tc: 'blitz-5-5', variant: m.defaultMode, animations: true, coords: true, annotate: true, ...storage.get('settings', {}) };
+    S.settings = { skin: null, theme: null, tc: 'blitz-5-5', variant: m.defaultMode, animations: true, coords: true, annotate: true, sound: true, ...storage.get('settings', {}) };
     S.roster = storage.get('roster') || E.createRoster(ROSTER_SIZE, E.randomSeed());
     const oldMe = storage.get('me') || {};
     S.me = { ratings: {}, games: {}, wins: 0, losses: 0, draws: 0, ...oldMe };
@@ -125,6 +126,7 @@ import * as Fx from './anim.js';
     applySkin(S.settings.skin);
     Fx.setAnimations(S.settings.animations !== false);
     $('opt-anim').checked = S.settings.animations !== false;
+    Snd.setSound(S.settings.sound !== false); $('opt-sound').checked = S.settings.sound !== false;
     $('opt-coords').checked = S.settings.coords !== false;
     $('opt-annotate').checked = S.settings.annotate !== false;
     S.monet.renderSlots();
@@ -254,6 +256,7 @@ import * as Fx from './anim.js';
     S.monet.resetPerGame();
     S.settings.tc = tc.id; S.settings.variant = variant; save.settings();
     if (location.hash !== '#play') location.hash = 'play'; else route('play');
+    Snd.play('start');
     scheduleBot(G);
   }
 
@@ -409,6 +412,8 @@ import * as Fx from './anim.js';
       else if (ev.player !== G.humanIdx && ev.score >= 50 && Math.random() < 0.3) botSay(G, 'botBig', 900);
     }
     if (G === S.cur) {
+      if (ev.type === 'play') Snd.play(ev.player === G.humanIdx ? 'play' : 'opponent', ev.placements.length);
+      else if (ev.type === 'pass' || ev.type === 'exchange') Snd.play('pass');
       render(G, true);
     }
     if (G.game.over) gameOver(G); else scheduleBot(G);
@@ -440,7 +445,7 @@ import * as Fx from './anim.js';
       renderSideMe();
       G.status = out === 1 ? 'You won.' : out === 0 ? `${esc(bot.name)} won.` : 'Draw.';
       if (Math.random() < 0.85) botSay(G, out === 1 ? 'lose' : out === 0 ? 'win' : 'gg', 1200);
-      if (G === S.cur) render(G, false);
+      if (G === S.cur) { render(G, false); setTimeout(() => Snd.play(out === 1 ? 'win' : out === 0 ? 'lose' : 'draw'), 350); }
       await S.monet.onGameEnd();
     } else if (G.kind === 'watch') {
       E.recordResult(G.bots[0], G.bots[1], g);
@@ -488,6 +493,10 @@ import * as Fx from './anim.js';
       el.textContent = fmtClock(r);
       el.classList.toggle('on', !G.game.over && G.game.current === i);
       el.classList.toggle('low', !G.game.over && r < 20000 && G.game.current === i);
+    }
+    if (G.kind === 'game' && !G.paused && !G.game.over && G.game.current === G.humanIdx) {
+      const r = remainingFor(G, G.humanIdx), sec = Math.ceil(r / 1000);
+      if (r > 0 && r < 10000 && sec !== G.lastBeep) { G.lastBeep = sec; Snd.play('lowtime'); }
     }
   }
 
@@ -874,6 +883,7 @@ import * as Fx from './anim.js';
     }
     if (!res) return;
     if (!res.ok) { showMsg('Store', `<p>${esc(res.error)}</p>`); return; }
+    if (b.dataset.buy || b.dataset.bundle || b.dataset.pack) Snd.play('coin');
     save.wallet(); renderStore(); renderSideMe();
   });
   $('look-table').addEventListener('change', (e) => {
@@ -1054,7 +1064,7 @@ import * as Fx from './anim.js';
       if (S.sessions.play !== G) return;
       const bot = G.bots[1 - G.humanIdx];
       G.chat.push({ name: bot.name, text: pick(lines), bot: true });
-      if (G === S.cur) renderGameChat(G);
+      if (G === S.cur) { renderGameChat(G); Snd.play('chat'); }
     }, delay);
   }
   function renderGameChat(G) {
@@ -1189,6 +1199,7 @@ import * as Fx from './anim.js';
     const size = G.ctx.spec.size;
     G.pending.push({ row: Math.floor(i / size), col: i % size, letter, blank, ri });
     G.selected = null; G.hint = null; G.justPlaced = i;
+    Snd.play('place');
     renderBoard(G, false); renderRack(G); updatePreview(G);
   }
 
@@ -1198,7 +1209,7 @@ import * as Fx from './anim.js';
     const i = +el.dataset.i;
     if (G.game.board.cells[i]) return;
     const k = G.pending.findIndex((p) => p.row * G.ctx.spec.size + p.col === i);
-    if (k >= 0) { G.pending.splice(k, 1); renderBoard(G, false); renderRack(G); renderControls(G); return; }
+    if (k >= 0) { G.pending.splice(k, 1); Snd.play('pick'); renderBoard(G, false); renderRack(G); renderControls(G); return; }
     if (G.selected != null) placeAt(G, i, G.selected);
     else $('status').textContent = 'Select a tile first.';
   });
@@ -1222,7 +1233,7 @@ import * as Fx from './anim.js';
     if (ri < 0) { ri = rack.findIndex((ch, j) => ch === '?' && !used.has(j)); blank = true; }
     if (ri < 0) return;
     G.pending.push({ row: Math.floor(i / size), col: i % size, letter: L, blank, ri });
-    G.justPlaced = i;
+    G.justPlaced = i; Snd.play('place');
     renderBoard(G, false); renderRack(G); updatePreview(G);
     $('board').children[Math.min(size * size - 1, i + 1)]?.focus();
   });
@@ -1232,6 +1243,7 @@ import * as Fx from './anim.js';
     if (!el || !G || G.humanIdx < 0) return;
     const ri = +el.dataset.ri;
     G.selected = G.selected === ri ? null : ri;
+    if (G.selected != null) Snd.play('pick');
     renderRack(G);
   });
 
@@ -1252,7 +1264,7 @@ import * as Fx from './anim.js';
   function humanAct(G, action) {
     const elapsed = G.game.clock ? (now() - G.turnStart) : 0;
     const res = E.applyAction(G.game, action, G.ctx, { elapsed, annotate: G.annotate });
-    if (!res.ok) { $('status').innerHTML = `<span class="err">${esc(res.error)}</span>`; return; }
+    if (!res.ok) { Snd.play('illegal'); $('status').innerHTML = `<span class="err">${esc(res.error)}</span>`; return; }
     afterAction(G, res.event);
   }
 
@@ -1261,7 +1273,7 @@ import * as Fx from './anim.js';
     let score = 0;
     if (!giveUp) {
       const res = E.analyzeMove(G.game.board, G.pending, G.ctx);
-      if (!res.ok) { $('status').innerHTML = `<span class="err">${esc(res.error)}</span>`; return; }
+      if (!res.ok) { Snd.play('illegal'); $('status').innerHTML = `<span class="err">${esc(res.error)}</span>`; return; }
       score = res.score;
     }
     G.solved = score >= pz.best.score;
@@ -1274,6 +1286,7 @@ import * as Fx from './anim.js';
     if (G.daily) storage.set(`daily.${todaySeed()}`, { solved: G.solved, score });
     G.coins = G.solved ? [earn('puzzleSolved'), G.daily ? earn('dailyPuzzle') : null].filter((x) => x?.ok) : [];
     save.wallet(); renderSideMe();
+    Snd.play(G.solved ? 'win' : 'lose');
     if (G.solved) {
       G.status = `<span class="ok">Correct. ${score} is the top score.</span>`;
       G.fresh = new Map(G.pending.map((p, k) => [p.row * G.ctx.spec.size + p.col, k]));
@@ -1295,8 +1308,8 @@ import * as Fx from './anim.js';
     const act = b.dataset.act;
     const strip = () => G.pending.map(({ row, col, letter, blank }) => ({ row, col, letter, blank }));
     if (act === 'play' && isHumanTurn(G)) humanAct(G, { type: 'play', placements: strip() });
-    if (act === 'recall') { G.pending = []; G.selected = null; renderBoard(G, false); renderRack(G); renderControls(G); }
-    if (act === 'shuffle') shuffleRack(G);
+    if (act === 'recall') { if (G.pending.length) Snd.play('recall'); G.pending = []; G.selected = null; renderBoard(G, false); renderRack(G); renderControls(G); }
+    if (act === 'shuffle') { Snd.play('shuffle'); shuffleRack(G); }
     if (act === 'pass' && isHumanTurn(G)) humanAct(G, { type: 'pass' });
     if (act === 'resign') confirmBox('Resign?', '<p>This counts as a loss.</p>', 'Resign').then((ok) => { if (ok && !G.game.over) { clearTimeout(G.timer); afterAction(G, E.resign(G.game, G.humanIdx).event); } });
     if (act === 'hint' && isHumanTurn(G) && S.monet.canUse('hint')) {
@@ -1426,6 +1439,7 @@ import * as Fx from './anim.js';
   });
   for (const id of ['theme-list', 'store-themes']) $(id).addEventListener('click', (e) => { const b = e.target.closest('.opt'); if (b && !b.disabled) applyBoardTheme(b.dataset.id); });
   $('opt-anim').addEventListener('change', (e) => { S.settings.animations = e.target.checked; Fx.setAnimations(e.target.checked); save.settings(); });
+  $('opt-sound').addEventListener('change', (e) => { S.settings.sound = e.target.checked; Snd.setSound(e.target.checked); save.settings(); if (e.target.checked) Snd.play('place'); });
   $('opt-coords').addEventListener('change', (e) => { S.settings.coords = e.target.checked; save.settings(); $('frame').classList.toggle('nocoords', !e.target.checked); });
   $('opt-annotate').addEventListener('change', (e) => { S.settings.annotate = e.target.checked; save.settings(); });
   $('btn-reset-me').addEventListener('click', async () => {
