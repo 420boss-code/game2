@@ -79,6 +79,13 @@ off automatically when the device asks for reduced motion. The engine never wait
 
 Purchases must be verified server-side before granting Pro in production.
 
+## Tutorial and rule book
+
+The **Learn** page (`#learn`) holds both.
+
+- **Tutorial:** nine lessons in `config/tutorial.json`: first word, letter values, bonus squares, two words at once, the wild tile, the full-rack bonus, swapping, finding the best play, and clocks, ratings and review. Each lesson sets up a board and a rack and gives one goal. `core/tutorial.js` checks the goal (`meetsGoal`) and finds a worked answer for **Show me** (`lessonExample`). Progress is saved, and finishing every lesson earns a one-off coin reward. To add a lesson, add an entry to the JSON; there are goal types for any valid word, using a given letter, covering a bonus square, forming several words, using the wild tile, using every tile, swapping, the best play, and reading only.
+- **Rule book:** built from the live config, so its numbers always match the game: the board map and bonus-square counts, the tile table, rack size, swap limit, full-rack bonuses, end-of-game rules, variants, time controls, rating rules, review grades and the word list. It includes a worked scoring example calculated from the board and tile values.
+
 ## Coins and cosmetics
 
 Coins are earned by playing or, later, bought in packs. They buy cosmetics, and every cosmetic is a rental that resets on its own.

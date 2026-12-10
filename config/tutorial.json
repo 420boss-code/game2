@@ -1,0 +1,127 @@
+{
+  "_note": "Tutorial lessons. Each sets up a board (words already played), a rack and a goal; core/tutorial.js checks the goal. Text may use {fullRackBonus}, {rackSize}, {exchangeMinBag}, {maxScorelessTurns} from the Standard rules. *word* is shown in bold.",
+  "mode": "classic",
+  "reward": "tutorialComplete",
+  "lessons": [
+    {
+      "id": "first-word",
+      "title": "Your first word",
+      "text": [
+        "Each turn you build a word from the seven tiles on your rack. The first word of the game must cover the *centre star*.",
+        "Tap a tile on your rack, then tap a square on the board to put it there. Tap a placed tile to take it back. On a keyboard you can also click a square and type the letter.",
+        "Make any word of two letters or more across or down through the star, then press *Check*."
+      ],
+      "board": [],
+      "rack": "CATSORE",
+      "goal": { "type": "valid" },
+      "success": "Well played. Every word you make must be in the word list, and the star doubles the score of the first word."
+    },
+    {
+      "id": "letter-values",
+      "title": "Letter values",
+      "text": [
+        "The small number on each tile is its value. Common letters such as E and S are worth 1; rare ones are worth far more, up to Q at 11.",
+        "From now on every new word must join tiles already on the board.",
+        "Play a word that uses the *Z*."
+      ],
+      "board": [{ "word": "HOME", "row": 7, "col": 5, "dir": "h" }],
+      "rack": "ZEALOTS",
+      "goal": { "type": "useLetter", "letter": "Z" },
+      "success": "A word's score is the sum of its letter values, before any bonus squares."
+    },
+    {
+      "id": "bonus-squares",
+      "title": "Bonus squares",
+      "text": [
+        "Coloured squares boost your score. *L2* and *L3* double or triple the letter placed on them. *W2* and *W3* double or triple the whole word.",
+        "A bonus counts only on the turn a tile is first placed on it. After that, the square is ordinary.",
+        "Play a word that covers an L3, W2 or W3 square."
+      ],
+      "board": [{ "word": "RIVER", "row": 7, "col": 5, "dir": "h" }],
+      "rack": "PLANETS",
+      "goal": { "type": "premium", "kinds": ["L3", "W2", "W3"] },
+      "success": "If one word covers two word bonuses, they multiply: two W2 squares make the word worth four times as much."
+    },
+    {
+      "id": "crossing",
+      "title": "Two words at once",
+      "text": [
+        "Every line of two or more tiles your move touches must be a word, and each of them scores.",
+        "A neat way to do this is a *hook*: add a letter to the end of a word on the board, such as an S, while building a new word in the other direction.",
+        "Make a play that forms at least two words."
+      ],
+      "board": [{ "word": "FARM", "row": 7, "col": 6, "dir": "h" }],
+      "rack": "SEDATIO",
+      "goal": { "type": "words", "min": 2 },
+      "success": "Both words were scored in full. Strong players look for plays that score in two directions."
+    },
+    {
+      "id": "wild",
+      "title": "The wild tile",
+      "text": [
+        "The blank tile is *wild*: it can be any letter you choose, but it is worth 0 points. Its letter is shown in red so everyone can tell.",
+        "When you place it, you will be asked which letter it stands for.",
+        "Play a word that uses the wild tile."
+      ],
+      "board": [{ "word": "BOAT", "row": 7, "col": 6, "dir": "h" }],
+      "rack": "?QUIRNE",
+      "goal": { "type": "useWild" },
+      "success": "There are two wild tiles in the Standard set and four in Wildfire. Save them for big plays."
+    },
+    {
+      "id": "full-rack",
+      "title": "The full-rack bonus",
+      "text": [
+        "Use all {rackSize} tiles in one move and you earn a *{fullRackBonus}-point bonus* on top of the word score.",
+        "Hunting for seven-letter words is how the highest scores are made. Letters like E, R, S, T, A, I and N combine well.",
+        "This is the first move, so cover the star. Use all seven tiles."
+      ],
+      "board": [],
+      "rack": "RETAINS",
+      "goal": { "type": "allTiles" },
+      "success": "Bonus earned. After a play, you draw new tiles from the bag until you have seven again."
+    },
+    {
+      "id": "swap",
+      "title": "Swapping tiles",
+      "text": [
+        "Sometimes a rack is hopeless. You can *swap* any number of tiles for new ones from the bag. It scores nothing and uses your turn.",
+        "Swaps are only allowed while the bag has at least {exchangeMinBag} tiles. You can also *pass*, but if the players make {maxScorelessTurns} scoreless turns in a row the game ends.",
+        "This rack is clumsy: two Is, two Us and two Vs will hold you back for several turns. Press *Swap*, pick the tiles to throw back, and confirm."
+      ],
+      "board": [{ "word": "QUIET", "row": 7, "col": 5, "dir": "h" }],
+      "rack": "IIUUVVW",
+      "goal": { "type": "swap" },
+      "success": "Swapped. Keep the useful letters, return the clumsy ones, and you will score more next turn."
+    },
+    {
+      "id": "best-play",
+      "title": "Finding the best play",
+      "text": [
+        "Most turns have dozens of legal plays. Good players compare a few and pick the highest score, using bonus squares and high-value letters together.",
+        "Find the highest-scoring play here. If you get stuck, *Show me* places the answer as a ghost on the board.",
+        "After every rated game the review grades each of your moves against the best play available."
+      ],
+      "board": [
+        { "word": "GARDEN", "row": 7, "col": 4, "dir": "h" },
+        { "word": "DOVE", "row": 7, "col": 7, "dir": "v" }
+      ],
+      "rack": "JOKERSA",
+      "goal": { "type": "best" },
+      "success": "That is the top score. Puzzles give you a fresh position like this every day."
+    },
+    {
+      "id": "clocks",
+      "title": "Clocks, ratings and review",
+      "text": [
+        "Rated games use chess-style clocks. *5 + 5* means five minutes each, with five seconds added after every move you make. Your clock runs only on your turn; if it reaches zero, you lose.",
+        "Each time control has its own rating. Beat a stronger player and you gain more; lose to a weaker one and you drop more. A question mark next to a rating means you have played fewer than five games at it.",
+        "When a game ends, step through the moves to see each one graded: best, excellent, good, inaccuracy (?!), mistake (?) or blunder (??). The full rules are in the rule book on the Learn page."
+      ],
+      "board": [],
+      "rack": "",
+      "goal": { "type": "read" },
+      "success": "That is everything. Pick a time control in Play and take on a bot near your rating."
+    }
+  ]
+}

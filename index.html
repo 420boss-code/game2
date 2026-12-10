@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Letterfield</title>
-<meta name="claude:search" content="An online word-building board game site laid out like a chess server: a sidebar, a lobby of time controls (bullet, blitz, rapid, classical), rated games against bots with clocks, move lists with post-game accuracy review, daily word puzzles, live bot TV, a leaderboard and a coin store of time-limited cosmetics across twenty customisation slots. Three site styles and four board themes.">
+<meta name="claude:search" content="An online word-building board game site laid out like a chess server: a sidebar, a lobby of time controls (bullet, blitz, rapid, classical), rated games against bots with clocks, move lists with post-game accuracy review, daily word puzzles, a nine-lesson tutorial and a full rule book, live bot TV, a leaderboard and a coin store of time-limited cosmetics across twenty customisation slots. Three site styles and four board themes.">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -14,6 +14,7 @@
     <nav class="nav" id="nav">
       <a href="#play" data-route="play"><svg viewBox="0 0 24 24"><path d="M5 4h6v6H5zM13 4h6v6h-6zM5 14h6v6H5z"/><path d="M13 17h6M16 14v6"/></svg>Play</a>
       <a href="#puzzles" data-route="puzzles"><svg viewBox="0 0 24 24"><path d="M9 4h6v3a2 2 0 1 0 0 4v-1h4v10H5V10h4v1a2 2 0 1 0 0-4z"/></svg>Puzzles</a>
+      <a href="#learn" data-route="learn"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8M8 11h6"/></svg>Learn</a>
       <a href="#watch" data-route="watch"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M10 9l5 2-5 2z"/></svg>Watch</a>
       <a href="#leaderboard" data-route="leaderboard"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Leaderboard</a>
       <a href="#store" data-route="store"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1.5 11h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Store</a>
@@ -40,6 +41,7 @@
           <div class="card flush"><table class="bots" id="bot-list"><tbody></tbody></table></div>
         </div>
         <div class="lobby-aside">
+          <a class="card learn-teaser" href="#learn"><h3>New to the game?</h3><div style="font-weight:600">Take the tutorial</div><div class="tp">Nine short lessons, then the full rule book.</div></a>
           <div class="card" id="ratings-card"></div>
           <a class="card puzzle-teaser" href="#puzzles" id="daily-teaser"></a>
           <div class="card"><h3>Top bots</h3><table class="mini-lb" id="mini-lb"></table></div>
@@ -66,7 +68,8 @@
           <div class="panel-body" id="panel-body">
             <div class="result" id="result" hidden></div>
             <div class="puzzle-box" id="puzzle-box" hidden></div>
-            <div class="moves-wrap"><table class="moves" id="moves"><tbody></tbody></table></div>
+            <div class="lesson-box" id="lesson-box" hidden></div>
+            <div class="moves-wrap" id="moves-wrap"><table class="moves" id="moves"><tbody></tbody></table></div>
             <div class="review-nav" id="review-nav" hidden>
               <button class="ic" data-step="first" aria-label="First move"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM19 5v14l-9-7z"/></svg></button><button class="ic" data-step="prev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M16 5v14l-9-7z"/></svg></button><button class="ic" data-step="next" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M8 5v14l9-7z"/></svg></button><button class="ic" data-step="last" aria-label="Last move"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5v14l9-7z"/></svg></button>
             </div>
@@ -74,6 +77,19 @@
           <p class="status" id="status" role="status">Loading the word list…</p>
           <div class="controls" id="controls"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- LEARN: tutorial lessons and the rule book -->
+    <section class="view" id="view-learn" hidden>
+      <div class="page">
+        <h1>Learn</h1>
+        <h2 class="sec">Tutorial <span class="sec-note" id="tut-progress"></span></h2>
+        <p class="lead small">Short lessons on a real board. Each sets one task, checks your move and explains what happened. <span id="tut-reward"></span></p>
+        <div class="lesson-grid" id="lesson-list"></div>
+        <h2 class="sec">Rule book</h2>
+        <nav class="toc" id="rb-toc" aria-label="Rule book contents"></nav>
+        <article class="rulebook card" id="rulebook"></article>
       </div>
     </section>
 

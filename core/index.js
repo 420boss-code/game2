@@ -12,3 +12,4 @@ export * from './simulate.js';
 export * from './review.js';
 export * from './puzzle.js';
 export * from './economy.js';
+export * from './tutorial.js';

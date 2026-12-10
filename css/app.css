@@ -64,7 +64,7 @@ h3{font-size:13px;margin:0 0 8px;font-weight:600;color:var(--muted)}
 .btn{min-height:40px;padding:0 14px;border-radius:3px;border:0;background:var(--surface2);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .btn:hover:not(:disabled){background:var(--hover)}
 .btn.primary{background:var(--accent);color:var(--accentInk)}
-.btn.primary:hover:not(:disabled){filter:brightness(1.1)}
+.btn.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1.1)}
 .btn.danger:hover:not(:disabled){background:var(--bad);color:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 :is(.btn,select,a,button,input):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -284,6 +284,43 @@ select{min-height:40px;border-radius:3px;border:1px solid var(--line);background
 .pack .tn{font-weight:600;color:var(--muted)}
 .coins-won{font-weight:600;font-size:13px}.coins-won span{font-weight:400;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;font-weight:600;max-width:min(92vw,520px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
+
+/* learn */
+.learn-teaser{text-decoration:none;display:block}.learn-teaser:hover{background:var(--hover)}
+.lesson-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.lesson{display:flex;gap:12px;align-items:flex-start;text-align:left;border:0;border-radius:4px;background:var(--surface);padding:12px;cursor:pointer}
+.lesson:hover{background:var(--hover)}
+.lesson .ln{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);font-weight:700;font-variant-numeric:tabular-nums}
+.lesson.done .ln{background:var(--good);color:#fff}
+.lesson small{display:block;color:var(--muted);font-size:12px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lesson-box{padding:12px 14px;border-bottom:1px solid var(--line)}
+.lesson-box h2{margin:10px 0 6px}
+.lesson-box p{margin:0 0 8px;font-size:14px}
+.lesson-steps{list-style:none;display:flex;gap:4px;margin:0;padding:0}
+.lesson-steps li{flex:1;height:4px;border-radius:2px;background:var(--surface2)}
+.lesson-steps li.done{background:var(--good)}.lesson-steps li.cur{background:var(--accent)}
+.toc{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.toc button{border:0;border-radius:3px;background:var(--surface);padding:6px 10px;cursor:pointer;font-size:13px;color:var(--muted)}
+.toc button:hover{background:var(--hover);color:var(--ink)}
+.rulebook{padding:4px 20px 16px;max-width:820px}
+.rulebook section{padding-top:14px;border-top:1px solid var(--line);scroll-margin-top:12px}
+.rulebook section:first-child{border-top:0}
+.rulebook h2{font-size:17px;margin:0 0 8px}
+.rulebook p,.rulebook li{line-height:1.55}
+.rulebook ul{padding-left:20px}
+.rulebook .lb{margin:6px 0 10px}.rulebook .lb td.wrap{white-space:normal}
+.rb-two{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px;align-items:start;margin-bottom:12px}
+@media(max-width:640px){.rb-two{grid-template-columns:1fr}}
+.rb-board{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:1px;padding:3px;background:var(--cellLine);border-radius:3px;aspect-ratio:1}
+.rb-board i,.rb-legend i{background:var(--cell);aspect-ratio:1}
+.rb-board i[data-k=L2],.rb-legend i[data-k=L2]{background:var(--L2)}.rb-board i[data-k=L3],.rb-legend i[data-k=L3]{background:var(--L3)}
+.rb-board i[data-k=W2],.rb-legend i[data-k=W2]{background:var(--W2)}.rb-board i[data-k=W3],.rb-legend i[data-k=W3]{background:var(--W3)}
+.rb-board i[data-k=start],.rb-legend i[data-k=start]{background:var(--start)}
+.rb-legend{list-style:none;padding:0!important;margin:0;display:grid;gap:6px}
+.rb-legend li{display:flex;align-items:center;gap:8px}.rb-legend i{width:18px;flex:none;border-radius:2px}
+.rb-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin:8px 0 4px}
+.rb-tile{display:grid;justify-items:center;gap:2px}.rb-tile small{color:var(--muted);font-size:11px}
+.rb-example{background:var(--surface2);border-radius:3px;padding:10px 12px;font-variant-numeric:tabular-nums}
 
 /* dialogs */
 dialog{border:0;border-radius:4px;padding:18px;background:var(--surface);color:var(--ink);max-width:min(92vw,440px)}

@@ -42,5 +42,6 @@
   "economy": {
     "config": "config/economy.json",
     "cosmetics": "config/cosmetics.json"
-  }
+  },
+  "tutorial": "config/tutorial.json"
 }

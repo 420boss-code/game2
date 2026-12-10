@@ -15,8 +15,9 @@ import * as Fx from './anim.js';
   const S = {
     manifest: null, modes: {}, boards: {}, tilesets: {}, themes: {}, skins: {}, tcs: null, dict: null, monet: null,
     roster: [], me: null, settings: null, history: [], ctxCache: {},
-    sessions: { play: null, watch: null, puzzles: null, review: null }, cur: null, route: 'play',
+    sessions: { play: null, watch: null, puzzles: null, review: null, tutorial: null }, cur: null, route: 'play',
     sim: { running: false, stop: false },
+    tut: null, tutDone: [],
     econ: null, cat: null, wallet: null, look: { vars: {}, text: {} }, shopPeriod: null,
   };
 
@@ -85,7 +86,9 @@ import * as Fx from './anim.js';
       loadJSON('config/timecontrols.json'),
       loadJSON('config/monetization.json'),
     ]);
-    const [econ, cosmetics] = await Promise.all([loadJSON(m.economy.config), loadJSON(m.economy.cosmetics)]);
+    const [econ, cosmetics, tut] = await Promise.all([loadJSON(m.economy.config), loadJSON(m.economy.cosmetics), loadJSON(m.tutorial)]);
+    S.tut = tut;
+    S.tutDone = storage.get('tutorial', []);
     S.econ = econ;
     S.cat = E.indexCatalogue(cosmetics);
     for (const x of modes) S.modes[x.id] = x;
@@ -117,7 +120,7 @@ import * as Fx from './anim.js';
     $('opt-coords').checked = S.settings.coords !== false;
     $('opt-annotate').checked = S.settings.annotate !== false;
     S.monet.renderSlots();
-    renderSideMe(); renderLobby(); renderLeaderboard(); renderStore(); renderPrefs();
+    renderSideMe(); renderLobby(); renderLeaderboard(); renderStore(); renderPrefs(); renderLearn();
     $('sim-mode').innerHTML = Object.values(S.modes).map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
 
     window.addEventListener('hashchange', () => route(location.hash.slice(1)));
@@ -130,6 +133,7 @@ import * as Fx from './anim.js';
     for (const k in S.ctxCache) S.ctxCache[k].dict = S.dict;
     setLoading('');
     renderDailyTeaser();
+    renderLearn();
     route(S.route);
     setInterval(tick, 100);
   }
@@ -170,10 +174,10 @@ import * as Fx from './anim.js';
 
   // ---------- routing ----------
   function route(name) {
-    const valid = ['play', 'puzzles', 'watch', 'leaderboard', 'store', 'prefs', 'review'];
+    const valid = ['play', 'puzzles', 'watch', 'leaderboard', 'store', 'prefs', 'review', 'learn', 'tutorial'];
     if (!valid.includes(name)) name = 'play';
     S.route = name;
-    document.querySelectorAll('#nav a').forEach((a) => a.setAttribute('aria-current', a.dataset.route === (name === 'review' ? 'play' : name) ? 'page' : 'false'));
+    document.querySelectorAll('#nav a').forEach((a) => a.setAttribute('aria-current', a.dataset.route === ({ review: 'play', tutorial: 'learn' }[name] || name) ? 'page' : 'false'));
     for (const v of document.querySelectorAll('.view')) v.hidden = true;
     const tv = S.sessions.watch;
     if (tv && name !== 'watch' && !tv.paused) pause(tv, true);
@@ -181,6 +185,7 @@ import * as Fx from './anim.js';
     if (name === 'leaderboard') { renderLeaderboard(); $('view-leaderboard').hidden = false; return; }
     if (name === 'store') { renderStore(); $('view-store').hidden = false; return; }
     if (name === 'prefs') { $('view-prefs').hidden = false; return; }
+    if (name === 'learn') { renderLearn(); $('view-learn').hidden = false; return; }
     if (!S.dict) { // engine not ready: show the lobby with a loading note
       $('view-lobby').hidden = false; return;
     }
@@ -190,6 +195,7 @@ import * as Fx from './anim.js';
       return;
     }
     if (name === 'review') { if (S.sessions.review) show(S.sessions.review); else route('play'); return; }
+    if (name === 'tutorial') { show(S.sessions.tutorial || startLesson(nextLessonIndex())); return; }
     if (name === 'puzzles') { show(S.sessions.puzzles || startPuzzle(!storage.get(`daily.${todaySeed()}`))); return; }
     if (name === 'watch') {
       if (!tv) startTV(); else { show(tv); if (tv.pausedByRoute) pause(tv, false); }
@@ -263,6 +269,67 @@ import * as Fx from './anim.js';
     return G;
   }
 
+  // ---------- tutorial ----------
+  const nextLessonIndex = () => { const i = S.tut.lessons.findIndex((l) => !S.tutDone.includes(l.id)); return i < 0 ? 0 : i; };
+  function startLesson(i) {
+    const lesson = S.tut.lessons[i];
+    const ctx = makeCtx(S.tut.mode);
+    const game = { board: E.lessonBoard(lesson, ctx), players: [{ id: 'me', name: 'You', type: 'human', rack: [...lesson.rack], score: 0 }], current: 0, log: [], bag: new Array(80).fill('?'), over: false, clock: null };
+    const G = newSession('tutorial', { game, ctx, lesson, index: i, humanIdx: 0, solved: null, variant: S.tut.mode, example: undefined });
+    G.status = lesson.goal.type === 'read' ? '' : 'Your move.';
+    S.sessions.tutorial = G;
+    if (S.route === 'tutorial') show(G);
+    return G;
+  }
+  const lessonExample = (G) => (G.example === undefined ? (G.example = E.lessonExample(G.lesson, G.game.board, G.ctx)) : G.example);
+  const md = (t) => esc(E.lessonText(t, tutRules())).replace(/\*([^*]+)\*/g, '<b>$1</b>');
+  const tutRules = () => S.modes[S.tut.mode];
+  const GOAL_MISS = {
+    useLetter: (g) => `That is a word, but it does not use the ${g.letter}.`,
+    premium: () => 'That is a word, but none of your new tiles sits on an L3, W2 or W3 square.',
+    words: (g) => `That forms only one word. Find a spot where your tiles make at least ${g.min}.`,
+    useWild: () => 'That is a word, but it does not use the wild tile.',
+    allTiles: (g, G) => `That uses ${G.pending.length} tiles. Use all ${G.ctx.rules.rackSize}.`,
+    best: (g, G) => `Good word, but there is a higher score than that. Try again, or press Show me.`,
+  };
+  function checkLesson(G) {
+    const placements = G.pending.map(({ row, col, letter, blank }) => ({ row, col, letter, blank }));
+    const res = E.analyzeMove(G.game.board, placements, G.ctx);
+    if (!res.ok) { $('status').innerHTML = `<span class="err">${esc(res.error)}</span>`; return; }
+    const goal = G.lesson.goal;
+    if (!E.meetsGoal(goal, placements, res, G.ctx, goal.type === 'best' ? lessonExample(G)?.best : null)) {
+      $('status').innerHTML = `<span class="err">${esc(GOAL_MISS[goal.type]?.(goal, G) || 'Not quite. Try again.')}</span>`;
+      return;
+    }
+    G.fresh = new Map(placements.map((p, k) => [p.row * G.ctx.spec.size + p.col, k]));
+    E.placeTiles(G.game.board, placements);
+    G.game.players[0].score += res.score;
+    G.game.players[0].rack = G.game.players[0].rack.filter((_, i) => !G.pending.some((p) => p.ri === i));
+    G.pending = []; G.hint = null;
+    completeLesson(G, `${res.words.map((w) => w.word).join(', ')} for ${res.score}${res.bonus ? `, including the ${res.bonus}-point bonus` : ''}.`);
+  }
+  function completeLesson(G, what) {
+    G.solved = true;
+    if (!S.tutDone.includes(G.lesson.id)) { S.tutDone.push(G.lesson.id); storage.set('tutorial', S.tutDone); }
+    let extra = '';
+    if (S.tut.lessons.every((l) => S.tutDone.includes(l.id))) {
+      const r = earn(S.tut.reward);
+      if (r.ok) { G.coins = [r]; save.wallet(); renderSideMe(); extra = ` Tutorial complete: +${r.amount} ${S.econ.currency.name}.`; }
+    }
+    G.status = `<span class="ok">${what ? `${esc(what)} ` : ''}${esc(E.lessonText(G.lesson.success, tutRules()))}${esc(extra)}</span>`;
+    render(G, true);
+    renderLearn();
+  }
+  function renderLesson(G) {
+    const box = $('lesson-box');
+    $('moves-wrap').hidden = G.kind === 'tutorial';
+    if (G.kind !== 'tutorial') { box.hidden = true; return; }
+    box.hidden = false;
+    const L = S.tut.lessons;
+    box.innerHTML = `<ol class="lesson-steps">${L.map((l, i) => `<li class="${S.tutDone.includes(l.id) ? 'done' : ''}${i === G.index ? ' cur' : ''}" title="${esc(l.title)}"></li>`).join('')}</ol>
+      <h2>${esc(G.lesson.title)}</h2>${G.lesson.text.map((t) => `<p>${md(t)}</p>`).join('')}${coinLine(G)}`;
+  }
+
   function openReview(h) {
     const ctx = makeCtx(h.variant, h.boardSeed);
     const players = h.players.map((p, i) => ({ id: p.bot ? `h${i}` : 'me', name: p.name, type: p.bot ? 'bot' : 'human', rack: [], score: h.scores[i] }));
@@ -277,7 +344,7 @@ import * as Fx from './anim.js';
   }
 
   // ---------- turn flow ----------
-  const isHumanTurn = (G) => G && !G.game.over && G.viewIndex == null && (G.kind === 'puzzle' ? G.solved == null : G.kind === 'game' && G.game.current === G.humanIdx);
+  const isHumanTurn = (G) => G && !G.game.over && G.viewIndex == null && (G.kind === 'puzzle' || G.kind === 'tutorial' ? G.solved == null : G.kind === 'game' && G.game.current === G.humanIdx);
 
   function thinkMs(G) {
     const cat = G.tc?.category || 'untimed';
@@ -421,7 +488,7 @@ import * as Fx from './anim.js';
   }
 
   function render(G, animate) {
-    renderHead(G); renderBars(G); renderBoard(G, animate); renderRack(G); renderMoves(G); renderResult(G); renderPuzzleBox(G); renderControls(G);
+    renderHead(G); renderBars(G); renderBoard(G, animate); renderRack(G); renderMoves(G); renderResult(G); renderPuzzleBox(G); renderLesson(G); renderControls(G);
     $('review-nav').hidden = !(G.game.over || G.kind === 'review');
     $('status').innerHTML = S.loading || G.status;
   }
@@ -454,7 +521,8 @@ import * as Fx from './anim.js';
   function renderHead(G) {
     const v = S.modes[G.variant || 'classic'];
     let ttl, sub;
-    if (G.kind === 'puzzle') { ttl = G.daily ? 'Daily puzzle' : 'Puzzle training'; sub = `Puzzle rating ${G.puzzle.rating} · ${G.puzzle.bag} tiles left in the bag`; }
+    if (G.kind === 'tutorial') { ttl = 'Tutorial'; sub = `Lesson ${G.index + 1} of ${S.tut.lessons.length} · ${G.lesson.title}`; }
+    else if (G.kind === 'puzzle') { ttl = G.daily ? 'Daily puzzle' : 'Puzzle training'; sub = `Puzzle rating ${G.puzzle.rating} · ${G.puzzle.bag} tiles left in the bag`; }
     else if (G.kind === 'watch') { ttl = 'Letterfield TV'; sub = `${G.tc.name} ${G.tc.label} · ${v.name} · live bot game`; }
     else if (G.kind === 'review') { ttl = 'Game review'; sub = `${G.tc.name} ${G.tc.label} · ${v.name} · ${new Date(G.entry.ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`; }
     else { ttl = `${G.tc.name} ${G.tc.label}`; sub = `${v.name} · Rated${G.ctx.rules.shuffleBoard ? ' · board shuffled' : ''}`; }
@@ -462,6 +530,11 @@ import * as Fx from './anim.js';
   }
 
   function barHTML(G, i) {
+    if (G.kind === 'tutorial') {
+      return i === 0
+        ? `<div class="who"><span class="av" style="background:var(--surface2);color:var(--ink)">?</span><span class="nm">Coach<span class="rt">Lesson ${G.index + 1} of ${S.tut.lessons.length}</span></span></div>`
+        : `<div class="who">${avatar(null)}<span class="nm">${myName()}</span></div><span class="pts">${G.game.players[0].score}</span>`;
+    }
     if (G.kind === 'puzzle') {
       return i === 0
         ? `<div class="who"><span class="av" style="background:var(--surface2);color:var(--ink)">P</span><span class="nm">Puzzle ${G.puzzle.seed % 100000}<span class="rt">(${G.puzzle.rating})</span></span></div>`
@@ -476,13 +549,14 @@ import * as Fx from './anim.js';
   }
 
   function renderBars(G) {
-    const top = G.kind === 'puzzle' ? 0 : G.humanIdx >= 0 ? 1 - G.humanIdx : 1;
-    const bottom = G.kind === 'puzzle' ? 1 : G.humanIdx >= 0 ? G.humanIdx : 0;
+    const solo = G.kind === 'puzzle' || G.kind === 'tutorial';
+    const top = solo ? 0 : G.humanIdx >= 0 ? 1 - G.humanIdx : 1;
+    const bottom = solo ? 1 : G.humanIdx >= 0 ? G.humanIdx : 0;
     for (const [id, i] of [['pbar-top', top], ['pbar-bottom', bottom]]) {
       $(id).innerHTML = barHTML(G, i);
-      $(id).classList.toggle('turn', G.kind !== 'puzzle' && !G.game.over && G.game.current === i);
+      $(id).classList.toggle('turn', !solo && !G.game.over && G.game.current === i);
     }
-    if (G.kind === 'puzzle') return;
+    if (solo) return;
     G.game.players.forEach((p, i) => {
       const target = G.viewIndex != null && G.viewIndex < G.game.log.length ? scoreAt(G, i, G.viewIndex) : p.score;
       const el = document.querySelector(`.pts[data-i="${i}"]`);
@@ -493,7 +567,7 @@ import * as Fx from './anim.js';
   const scoreAt = (G, i, n) => G.game.log.slice(0, n).reduce((a, e) => a + (e.player === i ? e.score || 0 : 0), 0);
 
   function renderRack(G) {
-    const show = G.humanIdx >= 0 && G.kind !== 'review';
+    const show = G.humanIdx >= 0 && G.kind !== 'review' && G.game.players[G.humanIdx].rack.length + G.pending.length > 0;
     $('rack-row').hidden = !show;
     if (!show) return;
     const used = new Set(G.pending.map((p) => p.ri));
@@ -580,6 +654,12 @@ import * as Fx from './anim.js';
       html = `<button class="btn" data-act="pause">${G.paused ? 'Resume' : 'Pause'}</button>
         <label class="speed">Speed <select data-act="speed">${[1, 2, 4, 8].map((s) => `<option value="${s}" ${G.speed === s ? 'selected' : ''}>${s}×</option>`).join('')}</select></label>
         <button class="btn" data-act="nextmatch">Next match</button>`;
+    } else if (G.kind === 'tutorial') {
+      const last = G.index === S.tut.lessons.length - 1, type = G.lesson.goal.type;
+      if (G.solved) html = `<button class="btn primary wide" data-act="nextlesson">${last ? 'Play a game' : 'Next lesson'}</button><button class="btn wide" data-act="lessons">All lessons</button>`;
+      else if (type === 'read') html = `<button class="btn primary wide" data-act="readdone">Got it</button><button class="btn wide" data-act="lessons">All lessons</button>`;
+      else if (type === 'swap') html = `<button class="btn primary wide" data-act="swap">Swap</button><button class="btn" data-act="shuffle">Shuffle</button><button class="btn" data-act="lessons">Lessons</button><button class="btn" data-act="restart">Restart</button>`;
+      else html = `<button class="btn primary wide" data-act="check" disabled>Check</button><button class="btn" data-act="recall">Recall</button><button class="btn" data-act="shuffle">Shuffle</button><button class="btn" data-act="showme">Show me</button>`;
     } else if (G.kind === 'puzzle') {
       html = G.solved == null
         ? `<button class="btn primary wide" data-act="submit" disabled>Submit</button><button class="btn" data-act="recall">Recall</button><button class="btn" data-act="shuffle">Shuffle</button><button class="btn" data-act="giveup">Show answer</button>`
@@ -590,7 +670,7 @@ import * as Fx from './anim.js';
   }
 
   function updatePreview(G) {
-    const btn = $('controls').querySelector('[data-act=play],[data-act=submit]');
+    const btn = $('controls').querySelector('[data-act=play],[data-act=submit],[data-act=check]');
     if (!btn || !isHumanTurn(G) || !G.pending.length) return;
     const res = E.analyzeMove(G.game.board, G.pending, G.ctx);
     if (res.ok) {
@@ -788,6 +868,101 @@ import * as Fx from './anim.js';
     applySkin(S.settings.skin);
   }
 
+  // ---------- learn: tutorial list and rule book ----------
+  function renderLearn() {
+    if (!S.tut || !S.tcs) return;
+    const L = S.tut.lessons, done = L.filter((l) => S.tutDone.includes(l.id)).length;
+    $('tut-progress').textContent = `${done} of ${L.length} done`;
+    $('lesson-list').innerHTML = L.map((l, i) => `<button class="lesson${S.tutDone.includes(l.id) ? ' done' : ''}" data-lesson="${i}"><span class="ln">${S.tutDone.includes(l.id) ? '✓' : i + 1}</span><span><b>${esc(l.title)}</b><small>${esc(E.lessonText(l.text[0], tutRules()).replace(/\*/g, ''))}</small></span></button>`).join('');
+    const reward = S.econ?.earn[S.tut.reward];
+    $('tut-reward').textContent = reward && !S.wallet?.claims[S.tut.reward] ? `Finish every lesson to earn ${reward.coins} ${S.econ.currency.name}.` : '';
+    renderRulebook();
+  }
+
+  function renderRulebook() {
+    const std = S.modes.classic, layout = S.boards[std.board], spec = E.compileBoard(layout), ts = S.tilesets[std.tileset];
+    const tileset = E.compileTileset(ts), total = tileset.bag.length, wilds = ts.tiles[ts.wild]?.count || 0;
+    const tc = S.tcs.controls, cats = S.tcs.categories;
+    const pocket = S.modes.sprint, wildfire = S.modes.wildfire;
+    const kindName = { L2: 'Double letter (L2)', L3: 'Triple letter (L3)', W2: 'Double word (W2)', W3: 'Triple word (W3)', start: `Centre star – the first word must cover it; it doubles the word` };
+    const counts = {};
+    spec.kinds.forEach((k) => { if (k) counts[k] = (counts[k] || 0) + 1; });
+    const mini = `<div class="rb-board" style="--n:${spec.size}">${spec.kinds.map((k) => `<i${k ? ` data-k="${k}"` : ''}></i>`).join('')}</div>`;
+    const legend = `<ul class="rb-legend">${['L2', 'L3', 'W2', 'W3', 'start'].filter((k) => counts[k]).map((k) => `<li><i data-k="${k}"></i>${esc(kindName[k])} <span class="tp">× ${counts[k]}</span></li>`).join('')}</ul>`;
+    const tiles = Object.entries(ts.tiles).filter(([c]) => c !== ts.wild).map(([c, t]) => `<div class="rb-tile"><span class="pv-tile">${c}<sub>${t.value}</sub></span><small>× ${t.count}</small></div>`).join('') + `<div class="rb-tile"><span class="pv-tile"></span><small>× ${wilds} wild</small></div>`;
+
+    // A worked example, scored by the same numbers the engine uses: QUIET across the centre row.
+    const row = Math.floor(spec.start / spec.size), word = 'QUIET', col0 = (spec.start % spec.size) - 2;
+    let sum = 0, mult = 1;
+    const parts = [...word].map((ch, k) => {
+      const i = row * spec.size + col0 + k, v = tileset.valueOf(ch), lm = spec.letterMult[i];
+      sum += v * lm; mult *= spec.wordMult[i];
+      return lm > 1 ? `${ch} ${v} × ${lm} = ${v * lm}` : spec.wordMult[i] > 1 ? `${ch} ${v} (on the star)` : `${ch} ${v}`;
+    });
+    const example = `<p class="rb-example">Example first move: <b>${word}</b> across the centre row from ${String.fromCharCode(65 + col0)}${row + 1}.<br>Letters: ${parts.join(', ')}. Total ${sum}.${mult > 1 ? `<br>The star doubles the word: ${sum} × ${mult} = <b>${sum * mult} points</b>.` : ''}</p>`;
+
+    const grades = E.GRADES.map((g, i) => {
+      const hi = i === 0 ? null : E.GRADES[i - 1].min;
+      const range = i === 0 ? 'the best score available' : g.min === -Infinity ? `below ${Math.round(hi * 100)}% of the best` : `${Math.round(g.min * 100)}% to ${Math.round(hi * 100)}% of the best`;
+      return `<tr><td>${esc(g.label)}${g.mark ? ` <b>${esc(g.mark)}</b>` : ''}</td><td>${esc(range)}</td></tr>`;
+    }).join('');
+    const fmtTC = (t) => (t.initial ? `${t.initial / 60} minute${t.initial === 60 ? '' : 's'} each${t.increment ? `, plus ${t.increment} second${t.increment > 1 ? 's' : ''} per move` : ', no increment'}` : 'No clock');
+    const wc = S.dict?.wordCount;
+
+    const sections = [
+      ['aim', 'The aim', `<p>Two players take turns building words on a shared board, crossword-style. Every play scores points, and the player with the higher total when the game ends wins. Rated games are always one against one.</p>`],
+      ['equipment', 'Board and tiles', `<div class="rb-two">${mini}<div><p>The Standard board, ${esc(layout.name)}, is ${spec.size} × ${spec.size} squares.</p>${legend}</div></div>
+        <p>The bag holds ${total} tiles. Each shows a letter and its value. The ${wilds} wild tiles are blank: a wild can stand for any letter, chosen when it is played, and always scores 0. Once played, it keeps that letter for the rest of the game.</p><div class="rb-tiles">${tiles}</div>`],
+      ['setup', 'Starting the game', `<p>Each player draws ${std.rackSize} tiles at random and keeps them on a rack the opponent cannot see. Who moves first is decided at random.</p>`],
+      ['turn', 'On your turn', `<p>You must do one of these:</p><ul>
+        <li><b>Play</b> – place tiles to form words and score them. Then draw from the bag until you hold ${std.rackSize} tiles again, or the bag is empty.</li>
+        <li><b>Swap</b> – return any number of tiles to the bag and draw the same number. This scores nothing and ends your turn. It is only allowed while the bag holds at least ${std.exchangeMinBag} tiles.</li>
+        <li><b>Pass</b> – score nothing and end your turn.</li></ul><p>You may also resign at any time, on either player's turn. Resigning loses the game.</p>`],
+      ['placing', 'Placing tiles', `<ul>
+        <li>All tiles placed in one turn go in a single row or a single column.</li>
+        <li>Together with any tiles already in that line, they must form one unbroken line with no gaps.</li>
+        <li>The first word of the game must cover the centre star.</li>
+        <li>After that, every play must join the tiles already on the board: at least one word you form must include a tile that was there before.</li>
+        <li>Every word of ${std.minWordLength} or more letters that your tiles create, across and down, must be in the word list. If any one is not, the play is not allowed and you can try again; there is no penalty.</li></ul>`],
+      ['scoring', 'Scoring', `<ul>
+        <li>A word scores the sum of its letter values. Wild tiles count 0.</li>
+        <li>A tile placed this turn on <b>L2</b> or <b>L3</b> counts double or triple its value.</li>
+        <li>If a tile placed this turn sits on <b>W2</b>, <b>W3</b> or the centre star, the whole word counts double or triple. Two word squares in one word multiply: two W2s make ×4.</li>
+        <li>Bonus squares only count on the turn a tile is first placed on them.</li>
+        <li>Every word formed in a turn is scored in full, including the bonus squares under the new tiles in each one.</li>
+        <li>Use all ${std.rackSize} tiles in one turn and you add a full-rack bonus of <b>${std.fullRackBonus}</b> points (${pocket.fullRackBonus} in ${esc(pocket.name)} and ${wildfire.fullRackBonus} in ${esc(wildfire.name)}).</li></ul>${example}`],
+      ['end', 'End of the game', `<p>The game ends when:</p><ul>
+        <li>the bag is empty and a player has played all their tiles (they <b>go out</b>);</li>
+        <li>there have been ${std.maxScorelessTurns} scoreless turns in a row – passes and swaps (${pocket.maxScorelessTurns} in ${esc(pocket.name)});</li>
+        <li>in ${esc(pocket.name)}, ${pocket.turnLimit} turns have been played in all;</li>
+        <li>a player runs out of time, or resigns. They lose, whatever the score.</li></ul>
+        <p>When a player goes out, each opponent loses the value of the tiles left on their rack and the player who went out gains that amount. If the game ends any other way, every player loses the value of their own remaining tiles. The higher score then wins; equal scores are a draw.</p>`],
+      ['variants', 'Variants', `<div class="scroll"><table class="lb"><thead><tr><th>Variant</th><th>Board</th><th class="n">Rack bonus</th><th>What changes</th></tr></thead><tbody>${Object.values(S.modes).map((m) => `<tr><td><b>${esc(m.name)}</b></td><td>${esc(S.boards[m.board].name)} ${S.boards[m.board].size}×${S.boards[m.board].size}</td><td class="n">${m.fullRackBonus}</td><td class="wrap">${esc(m.description)}</td></tr>`).join('')}</tbody></table></div>`],
+      ['clocks', 'Time controls', `<p>Timed games use chess-style clocks. Each player has a bank of time that runs only during their own turn. The increment is added to your clock after each move you make. If your clock reaches zero, you lose on time.</p>
+        <div class="scroll"><table class="lb"><thead><tr><th>Control</th><th>Category</th><th>Time</th></tr></thead><tbody>${tc.map((t) => `<tr><td><b>${esc(t.label)}</b></td><td>${esc(cats[t.category])}</td><td class="wrap">${esc(fmtTC(t))}</td></tr>`).join('')}</tbody></table></div>`],
+      ['ratings', 'Ratings', `<p>Ratings use the Elo system. You have a separate rating for each category – ${['bullet', 'blitz', 'rapid', 'classical', 'untimed', 'puzzle'].map((c) => esc(cats[c])).join(', ')} – and each starts at 1200.</p>
+        <ul><li>After a game, your rating moves by up to 40 points for your first 10 games in that category, then by up to 24.</li>
+        <li>How much you gain or lose depends on the gap between the ratings: beating a stronger opponent earns more than beating a weaker one.</li>
+        <li>A question mark after a rating means fewer than 5 games have been played at it.</li>
+        <li>Puzzles are rated too: each puzzle has a rating, and solving it counts as a win against it.</li>
+        <li>Each bot plays at a hidden strength. Its rating is what it has earned from results, so the two can differ.</li></ul>`],
+      ['review', 'Review and accuracy', `<p>With computer analysis on, every move is compared with the highest-scoring play available at that moment.</p>
+        <div class="scroll"><table class="lb"><thead><tr><th>Grade</th><th>Your score was</th></tr></thead><tbody>${grades}</tbody></table></div>
+        <p>A swap or pass counts as good when the best play was worth under 8 points, and as a blunder otherwise. Accuracy is the average, across your moves, of your score as a share of the best score, capped at 100%.</p>`],
+      ['words', 'The word list', `<p>Words are checked against ENABLE, a public-domain English word list${wc ? ` of ${wc.toLocaleString('en-GB')} words` : ''} from 2 to 15 letters. Every entry is plain lower-case letters, so names, hyphenated words and words with apostrophes are never allowed.</p>`],
+      ['coins', 'Coins and the store', `<p>Coins are earned by playing games and puzzles and by finishing this tutorial; see the Store for amounts. They buy cosmetic items only. Nothing in the store changes how the game is played or scored.</p>`],
+    ];
+    $('rb-toc').innerHTML = sections.map(([id, title], i) => `<button data-sec="${id}">${i + 1}. ${esc(title)}</button>`).join('');
+    $('rulebook').innerHTML = sections.map(([id, title, html], i) => `<section id="rb-${id}"><h2>${i + 1}. ${esc(title)}</h2>${html}</section>`).join('');
+  }
+  $('lesson-list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lesson]');
+    if (!b) return;
+    startLesson(+b.dataset.lesson);
+    location.hash = 'tutorial';
+  });
+  $('rb-toc').addEventListener('click', (e) => { const b = e.target.closest('[data-sec]'); if (b) $(`rb-${b.dataset.sec}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
   // ---------- input: board and rack ----------
   async function pickWild() {
     const dlg = $('dlg-wild');
@@ -830,7 +1005,7 @@ import * as Fx from './anim.js';
       if (k >= 0) { G.pending.splice(k, 1); renderBoard(G, false); renderRack(G); renderControls(G); }
       return;
     }
-    if (e.key === 'Enter') { $('controls').querySelector('[data-act=play]:not(:disabled),[data-act=submit]:not(:disabled)')?.click(); return; }
+    if (e.key === 'Enter') { $('controls').querySelector('[data-act=play]:not(:disabled),[data-act=submit]:not(:disabled),[data-act=check]:not(:disabled)')?.click(); return; }
     if (!/^[a-z]$/i.test(e.key) || G.game.board.cells[i] || G.pending.some((p) => p.row * size + p.col === i)) return;
     const L = e.key.toUpperCase(), used = new Set(G.pending.map((p) => p.ri)), rack = G.game.players[G.humanIdx].rack;
     let ri = rack.findIndex((ch, j) => ch === L && !used.has(j)), blank = false;
@@ -932,6 +1107,21 @@ import * as Fx from './anim.js';
     if (act === 'submit' && isHumanTurn(G)) submitPuzzle(G);
     if (act === 'giveup' && isHumanTurn(G)) submitPuzzle(G, true);
     if (act === 'nextpuzzle') show(startPuzzle(false));
+    if (act === 'check' && isHumanTurn(G)) checkLesson(G);
+    if (act === 'readdone' && isHumanTurn(G)) completeLesson(G, '');
+    if (act === 'restart') show(startLesson(G.index));
+    if (act === 'lessons') location.hash = 'learn';
+    if (act === 'nextlesson') {
+      if (G.index === S.tut.lessons.length - 1) { S.sessions.tutorial = null; location.hash = 'play'; }
+      else show(startLesson(G.index + 1));
+    }
+    if (act === 'showme' && isHumanTurn(G)) {
+      G.pending = []; G.selected = null;
+      const m = lessonExample(G);
+      G.hint = m;
+      G.status = m ? `Try <b>${esc(m.word)}</b> – the faded tiles show where it goes. Place it yourself, then press Check.` : 'No example for this lesson.';
+      render(G, false);
+    }
     if (act === 'daily') show(startPuzzle(true));
   });
   $('controls').addEventListener('change', (e) => {
@@ -957,6 +1147,14 @@ import * as Fx from './anim.js';
     dlg.returnValue = '';
     dlg.showModal();
     dlg.addEventListener('close', () => {
+      if (dlg.returnValue === 'ok' && chosen.size && isHumanTurn(G) && G.kind === 'tutorial') {
+        const fresh = 'EARTOINSLD';
+        const p = G.game.players[0];
+        p.rack = p.rack.map((ch, i) => (chosen.has(i) ? fresh[Math.floor(Math.random() * fresh.length)] : ch));
+        G.dealt = 0;
+        completeLesson(G, `You swapped ${chosen.size} tile${chosen.size > 1 ? 's' : ''}.`);
+        return;
+      }
       if (dlg.returnValue === 'ok' && chosen.size && isHumanTurn(G)) humanAct(G, { type: 'exchange', tiles: [...chosen].map((i) => rack[i]) });
     }, { once: true });
   }

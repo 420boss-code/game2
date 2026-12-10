@@ -11,7 +11,8 @@
     "loss":          { "label": "Game played",           "coins": { "bullet": 3,  "blitz": 6,  "rapid": 9,  "classical": 12, "untimed": 5 },  "capped": true },
     "firstWinOfDay": { "label": "First win of the day",  "coins": 75,  "oncePerDay": true },
     "puzzleSolved":  { "label": "Puzzle solved",         "coins": 10,  "capped": true },
-    "dailyPuzzle":   { "label": "Daily puzzle solved",   "coins": 60,  "oncePerDay": true }
+    "dailyPuzzle":   { "label": "Daily puzzle solved",   "coins": 60,  "oncePerDay": true },
+    "tutorialComplete": { "label": "Tutorial completed", "coins": 150, "once": true }
   },
   "prices": { "common": 120, "rare": 240, "epic": 450 },
   "rental": {
