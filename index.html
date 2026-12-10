@@ -10,7 +10,7 @@
 <body>
 <div class="app">
   <aside class="side">
-    <a class="logo" href="#play"><span class="logo-tile" aria-hidden="true">L</span><span id="brand-name">Letterfield</span></a>
+    <a class="logo" href="#play"><span class="logo-tile" aria-hidden="true">L</span><span id="brand-name">Letterfield</span><span class="beta">beta</span></a>
     <nav class="nav" id="nav">
       <a href="#play" data-route="play"><svg viewBox="0 0 24 24"><path d="M5 4h6v6H5zM13 4h6v6h-6zM5 14h6v6H5z"/><path d="M13 17h6M16 14v6"/></svg>Play</a>
       <a href="#puzzles" data-route="puzzles"><svg viewBox="0 0 24 24"><path d="M9 4h6v3a2 2 0 1 0 0 4v-1h4v10H5V10h4v1a2 2 0 1 0 0-4z"/></svg>Puzzles</a>
@@ -171,10 +171,32 @@
         <div class="row-btns"><button class="btn" id="btn-reset-me">Reset my ratings and history</button></div>
       </div>
     </section>
+
+    <footer class="foot">
+      <span>&copy; <span id="foot-year">2026</span> Letterfield</span>
+      <a href="#learn">Rules</a>
+      <button type="button" id="foot-privacy">Privacy</button>
+      <button type="button" id="foot-cookies">Cookie settings</button>
+      <span class="ver">v0.9.4</span>
+    </footer>
   </main>
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
+<section class="cookies" id="cookies" role="region" aria-label="Cookies and storage" hidden>
+  <div id="ck-main">
+    <p><b>Cookies?</b> Not really. We keep your ratings, coins and settings in this browser's local storage so they're here next time. There's no tracking and no ad cookies. If that ever changes we'll ask you here first.</p>
+    <div class="row-btns"><button class="btn primary" id="ck-ok">OK, got it</button><button class="btn" id="ck-manage">Manage</button></div>
+  </div>
+  <div id="ck-more" hidden>
+    <div class="ck-opts">
+      <label><input type="checkbox" checked disabled><span>Essential storage<small>Your progress and settings. The game can't work without it.</small></span></label>
+      <label><input type="checkbox" id="ck-analytics"><span>Anonymous stats<small>Not in use yet. Would tell us which modes people play.</small></span></label>
+      <label><input type="checkbox" id="ck-ads"><span>Personalised ads<small>Not in use yet. Off means any future ads are non-personalised.</small></span></label>
+    </div>
+    <div class="row-btns"><button class="btn primary" id="ck-save">Save choices</button><button class="btn" id="ck-reject">Essential only</button></div>
+  </div>
+</section>
 <dialog id="dlg-wild"><form method="dialog"><h2>Choose a letter for the wild tile</h2><div class="letters" id="wild-letters"></div><button class="btn" value="cancel">Cancel</button></form></dialog>
 <dialog id="dlg-swap"><form method="dialog"><h2>Swap tiles</h2><p>Select tiles to return to the bag. This uses your turn.</p><div class="rack small" id="swap-rack"></div><div class="row-btns"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok">Swap</button></div></form></dialog>
 <dialog id="dlg-msg"><form method="dialog"><h2 id="msg-title"></h2><div id="msg-body"></div><div class="row-btns" id="msg-btns"><button class="btn primary" value="ok">OK</button></div></form></dialog>

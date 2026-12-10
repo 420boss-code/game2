@@ -12,9 +12,11 @@ const provider = {
   track(_event, _data) {},
 };
 
-export function createMonetization(cfg, storage) {
+export function createMonetization(cfg, storage, consent = { allows: () => false }) {
   let gamesFinished = storage.get('gamesFinished', 0);
   const used = {};
+  // Analytics only fire with consent; ads may still show, but non-personalised unless allowed.
+  const track = (e, d) => { if (consent.allows('analytics')) provider.track(e, d); };
 
   const api = {
     config: cfg,
@@ -25,7 +27,7 @@ export function createMonetization(cfg, storage) {
       for (const el of root.querySelectorAll('[data-slot]')) {
         const slot = cfg.ads.slots[el.dataset.slot];
         if (!slot) { el.hidden = true; continue; }
-        if (api.adsActive()) { el.hidden = false; provider.renderSlot(el, slot); }
+        if (api.adsActive()) { el.hidden = false; provider.renderSlot(el, { ...slot, personalised: consent.allows('ads') }); }
         else if (cfg.ads.showReservedSlots) { el.hidden = false; el.dataset.state = 'reserved'; el.querySelector('.slot-size').textContent = slot.size; }
         else el.hidden = true;
       }
@@ -33,7 +35,7 @@ export function createMonetization(cfg, storage) {
 
     async onGameEnd() {
       gamesFinished++; storage.set('gamesFinished', gamesFinished);
-      provider.track('game_end', { gamesFinished });
+      track('game_end', { gamesFinished });
       const inter = cfg.ads.slots['interstitial-game-end'];
       if (api.adsActive() && inter && gamesFinished % inter.frequencyGames === 0) await provider.showInterstitial();
     },
@@ -49,7 +51,7 @@ export function createMonetization(cfg, storage) {
       }
       return true;
     },
-    consume(id) { used[id] = (used[id] || 0) + 1; provider.track('power_up', { id }); },
+    consume(id) { used[id] = (used[id] || 0) + 1; track('power_up', { id }); },
     resetPerGame() { for (const k in used) delete used[k]; },
 
     themeUnlocked(theme) { return cfg.everythingFree || theme.price == null || (api.isPro() && cfg.pro.unlocksAllThemes) || storage.get(`theme.${theme.id}`, false); },
@@ -65,10 +67,10 @@ export function createMonetization(cfg, storage) {
     async purchaseCoins(pack, packsEnabled) {
       if (!packsEnabled) return { ok: false, reason: 'coming-soon' };
       const res = await provider.purchase(pack.productId);
-      provider.track('coin_pack', { id: pack.id, ok: res.ok });
+      track('coin_pack', { id: pack.id, ok: res.ok });
       return res;
     },
-    track: (e, d) => provider.track(e, d),
+    track,
   };
   return api;
 }

@@ -3,6 +3,7 @@ import * as E from '../core/index.js';
 import { storage, PROGRESS_KEYS } from './storage.js';
 import { pickProvider, pickSupabase } from './online.js';
 import { createMonetization } from './monetization.js';
+import { createConsent } from './consent.js';
 import * as Fx from './anim.js';
 
 {
@@ -103,7 +104,8 @@ import * as Fx from './anim.js';
     for (const x of themes) S.themes[x.id] = x;
     for (const x of skins) S.skins[x.id] = x;
     S.tcs = tcs;
-    S.monet = createMonetization(monCfg, storage);
+    S.consent = createConsent(storage);
+    S.monet = createMonetization(monCfg, storage, S.consent);
     $('brand-name').textContent = m.brand.name;
     document.title = m.brand.name;
 
@@ -126,6 +128,9 @@ import * as Fx from './anim.js';
     $('opt-coords').checked = S.settings.coords !== false;
     $('opt-annotate').checked = S.settings.annotate !== false;
     S.monet.renderSlots();
+    $('foot-year').textContent = new Date().getFullYear();
+    $('foot-cookies').addEventListener('click', () => S.consent.open(true));
+    $('foot-privacy').addEventListener('click', () => showMsg('Privacy', '<p>Your ratings, coins, history and settings are kept in this browser\'s local storage. Clear your site data and they\'re gone.</p><p>If you sign in and turn on cloud saves, a copy of that progress is stored against your account. Chat messages you send are visible to other players.</p><p>We don\'t set tracking cookies, run analytics or show ads. If that changes, the cookie notice will ask you first.</p>'));
     renderSideMe(); renderLobby(); renderLeaderboard(); renderStore(); renderPrefs(); renderLearn();
     $('sim-mode').innerHTML = Object.values(S.modes).map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
 
