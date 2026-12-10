@@ -86,6 +86,19 @@ The **Learn** page (`#learn`) holds both.
 - **Tutorial:** nine lessons in `config/tutorial.json`: first word, letter values, bonus squares, two words at once, the wild tile, the full-rack bonus, swapping, finding the best play, and clocks, ratings and review. Each lesson sets up a board and a rack and gives one goal. `core/tutorial.js` checks the goal (`meetsGoal`) and finds a worked answer for **Show me** (`lessonExample`). Progress is saved, and finishing every lesson earns a one-off coin reward. To add a lesson, add an entry to the JSON; there are goal types for any valid word, using a given letter, covering a bonus square, forming several words, using the wild tile, using every tile, swapping, the best play, and reading only.
 - **Rule book:** built from the live config, so its numbers always match the game: the board map and bonus-square counts, the tile table, rack size, swap limit, full-rack bonuses, end-of-game rules, variants, time controls, rating rules, review grades and the word list. It includes a worked scoring example calculated from the board and tile values.
 
+## Accounts and chat (optional)
+
+Signing in is never required. Settings are in `config/online.json`; `ui/online.js` hides the back end behind one interface.
+
+- **On claude.ai (the artifact):** the viewer's Claude account is the login, and the artifact's database holds cloud saves (`data/users/<id>/save`) and the lobby chat (one document per person, `chat/<id>`, holding their last 25 messages). The platform lets only the owner and invited editors write data; other visitors, including anyone on a public link from outside the owner's organisation, can read the chat but not post or save.
+- **On any web host (Supabase):** real email sign-in by link or password. Run `supabase/schema.sql`, deploy `supabase/functions/post-message` (run `node tools/sync-function.mjs` first), then put the project URL and anon key in `config/online.json`. Saves are private to each player by row-level security. Chat messages can only be written by the server function, which runs the slur check and a rate limit, so a modified client cannot get round them.
+- **Cloud save:** when switched on, ratings, coins, items, history and tutorial progress follow the player. The newer copy wins. Progress is still editable by a determined player until coins and ratings are computed on the server.
+- **In-game chat:** chat with the bot opponent during a game; bots answer with stock lines from `config/chat.json`.
+
+### Chat filter
+
+`core/chatfilter.js` blocks racial and ethnic slurs only; ordinary swearing is allowed. It catches common disguises (look-alike letters and digits, accents, hidden characters, spacing such as "n i g …", asterisks, repeated letters) and exempts real words and phrases that resemble slurs (Niger, snigger, raccoon, "chink in the armour" and others). The list in `config/chat.json` is ROT13-encoded so slurs are not stored as plain text: `node tools/blocklist.mjs` decodes it, `node tools/blocklist.mjs test "message"` checks a message, and `node tools/chatfilter.test.mjs` runs the test cases. No word filter is perfect; a report button and moderators are the next step for a busy public chat.
+
 ## Coins and cosmetics
 
 Coins are earned by playing or, later, bought in packs. They buy cosmetics, and every cosmetic is a rental that resets on its own.

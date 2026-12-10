@@ -1,0 +1,409 @@
+{
+ "_note": "Chat settings. Only racial and ethnic slurs are blocked; ordinary swearing is allowed. Each entry's patterns are ROT13-encoded so the slurs are not stored in plain text: run `node tools/blocklist.mjs` to read them, `node tools/blocklist.mjs encode '<text>'` to encode a new one. `allow` lists real words that look like slurs; `exceptions` lists innocent phrases that contain one.",
+ "action": "block",
+ "maxLength": 200,
+ "rateLimit": {
+  "messages": 5,
+  "perSeconds": 10
+ },
+ "historyPerPerson": 25,
+ "allow": [
+  "niger",
+  "nigeria",
+  "nigerian",
+  "nigerians",
+  "nigerien",
+  "niggle",
+  "niggles",
+  "niggled",
+  "niggling",
+  "snigger",
+  "sniggers",
+  "sniggered",
+  "sniggering",
+  "niggard",
+  "niggardly",
+  "niggards",
+  "raccoon",
+  "raccoons",
+  "tycoon",
+  "tycoons",
+  "cocoon",
+  "cocoons",
+  "coonhound",
+  "coonhounds",
+  "japan",
+  "japanese",
+  "yiddish",
+  "spice",
+  "spicy"
+ ],
+ "exceptions": [
+  "spick and span",
+  "spic and span",
+  "chink in",
+  "chinks in",
+  "chink of",
+  "chink of light",
+  "honky tonk",
+  "honky tonks",
+  "kaffir lime",
+  "kaffir limes",
+  "kaffir lily"
+ ],
+ "entries": [
+  {
+   "id": "n-word",
+   "word": "a+[vl]+tt+(?:r+e+|n+u*|h+u*|n+m+|e+|r+e+m+)?(?:f+|m+)?|a+v+t+(?:f+|m+)?|a+[vl]+t+y+r+g+f*|a+[vl]+t+a+b+t+f*|a+[vl]+tt+r+e+[vl]+(?:r+|l+)f*",
+   "squash": "a+[vl]+tt+(?:r+e+|n+)",
+   "forms": [
+    "avttre",
+    "avttref",
+    "avttn",
+    "avttnf",
+    "avttnu",
+    "avttnm",
+    "avtthu",
+    "avtyrg",
+    "avtabt"
+   ],
+   "join": true
+  },
+  {
+   "id": "coon",
+   "word": "p+b+b+a+f*",
+   "forms": [
+    "pbba",
+    "pbbaf"
+   ]
+  },
+  {
+   "id": "spic",
+   "word": "f+c+v+p+x*f*",
+   "forms": [
+    "fcvp",
+    "fcvpf",
+    "fcvpx"
+   ]
+  },
+  {
+   "id": "wetback",
+   "word": "j+r+g+o+n+p+x+f*",
+   "forms": [
+    "jrgonpx"
+   ]
+  },
+  {
+   "id": "beaner",
+   "word": "o+r+n+a+r+e+f*",
+   "forms": [
+    "ornare"
+   ]
+  },
+  {
+   "id": "chink",
+   "word": "p+u+v+a+x+f*|p+u+v+a+x+l+f*",
+   "forms": [
+    "puvax",
+    "puvaxf",
+    "puvaxl"
+   ]
+  },
+  {
+   "id": "gook",
+   "word": "t+b+b+x+f*",
+   "forms": [
+    "tbbx",
+    "tbbxf"
+   ]
+  },
+  {
+   "id": "zipperhead",
+   "word": "m+v+c+c+r+e+u+r+n+q+f*",
+   "forms": [
+    "mvccreurnq"
+   ]
+  },
+  {
+   "id": "kike",
+   "word": "x+[vl]+x+r+f*",
+   "forms": [
+    "xvxr",
+    "xvxrf",
+    "xlxr"
+   ]
+  },
+  {
+   "id": "heeb",
+   "word": "u+r+r+o+f*",
+   "forms": [
+    "urro"
+   ]
+  },
+  {
+   "id": "raghead",
+   "word": "e+n+t+u+r+n+q+f*|g+b+j+r+y+u+r+n+q+f*",
+   "phrase": "e+n+t+ u+r+n+q+f*|g+b+j+r+y+ u+r+n+q+f*",
+   "forms": [
+    "enturnq",
+    "gbjryurnq"
+   ]
+  },
+  {
+   "id": "paki",
+   "word": "c+n+x+v+r*f*|c+n+x+x+[vl]+f*",
+   "forms": [
+    "cnxv",
+    "cnxvf",
+    "cnxxv"
+   ]
+  },
+  {
+   "id": "wog",
+   "word": "j+b+t+f*|t+b+y+y+[vl]+j+b+t+f*",
+   "forms": [
+    "jbt",
+    "jbtf",
+    "tbyyvjbt"
+   ]
+  },
+  {
+   "id": "jigaboo",
+   "word": "w+v+t+n+o+b+b+f*",
+   "forms": [
+    "wvtnobb",
+    "wvttnobb"
+   ]
+  },
+  {
+   "id": "jungle-bunny",
+   "phrase": "w+h+a+t+y+r+ ?o+h+a+a+(?:l+|v+r+)f*",
+   "forms": [
+    "whatyrohaal"
+   ]
+  },
+  {
+   "id": "porch-monkey",
+   "phrase": "c+b+e+p+u+ ?z+b+a+x+r+l+f*",
+   "forms": [
+    "cbepuzbaxrl"
+   ]
+  },
+  {
+   "id": "pickaninny",
+   "word": "c+v+p+x*n+a+v+a+a+(?:l+|v+r+)f*",
+   "forms": [
+    "cvpxnavaal",
+    "cvpnavaal"
+   ]
+  },
+  {
+   "id": "darkie",
+   "word": "q+n+e+x+(?:v+r+|r+l+)f*",
+   "forms": [
+    "qnexvr",
+    "qnexvrf",
+    "qnexrl"
+   ]
+  },
+  {
+   "id": "redskin",
+   "word": "e+r+q+f+x+v+a+f*",
+   "forms": [
+    "erqfxva",
+    "erqfxvaf"
+   ]
+  },
+  {
+   "id": "injun",
+   "word": "v+a+w+h+a+f*",
+   "forms": [
+    "vawha"
+   ]
+  },
+  {
+   "id": "squaw",
+   "word": "f+d+h+n+j+f*",
+   "forms": [
+    "fdhnj"
+   ]
+  },
+  {
+   "id": "gypo",
+   "word": "t+[vl]+c+c*b+f*",
+   "forms": [
+    "tlcb",
+    "tlccb",
+    "tvccb"
+   ]
+  },
+  {
+   "id": "pikey",
+   "word": "c+v+x+r+l+f*",
+   "forms": [
+    "cvxrl",
+    "cvxrlf"
+   ]
+  },
+  {
+   "id": "chinaman",
+   "word": "p+u+v+a+n+z+[nr]+a+",
+   "forms": [
+    "puvanzna",
+    "puvanzra"
+   ]
+  },
+  {
+   "id": "slant-eye",
+   "word": "f+y+n+a+g+r+l+r+[fq]*",
+   "phrase": "f+y+n+a+g+ r+l+r+[fq]*",
+   "forms": [
+    "fynagrlr"
+   ]
+  },
+  {
+   "id": "honky",
+   "word": "u+b+a+x+(?:r*l+|v+r+)f*",
+   "forms": [
+    "ubaxl",
+    "ubaxrl",
+    "ubaxvr"
+   ]
+  },
+  {
+   "id": "dago",
+   "word": "q+n+t+b+r*f*",
+   "forms": [
+    "qntb",
+    "qntbf"
+   ]
+  },
+  {
+   "id": "wop",
+   "word": "j+bc+f*",
+   "forms": [
+    "jbc",
+    "jbcf"
+   ]
+  },
+  {
+   "id": "polack",
+   "word": "c+b+y+n+p+x+f*",
+   "forms": [
+    "cbynpx"
+   ]
+  },
+  {
+   "id": "yid",
+   "word": "l+v+q+f*",
+   "forms": [
+    "lvq",
+    "lvqf"
+   ]
+  },
+  {
+   "id": "jap",
+   "word": "w+nc+f*",
+   "forms": [
+    "wnc",
+    "wncf"
+   ]
+  },
+  {
+   "id": "kraut",
+   "word": "x+e+n+h+g+f*",
+   "forms": [
+    "xenhg",
+    "xenhgf"
+   ]
+  },
+  {
+   "id": "ching-chong",
+   "word": "p+u+v+a+t+p+u+b+a+t+",
+   "phrase": "p+u+v+a+t+ p+u+b+a+t+",
+   "forms": [
+    "puvatpubat"
+   ]
+  },
+  {
+   "id": "camel-jockey",
+   "phrase": "p+n+z+r+y+ ?w+b+p+x+r+l+f*",
+   "forms": [
+    "pnzrywbpxrl"
+   ]
+  },
+  {
+   "id": "half-breed",
+   "word": "u+n+y+s+o+e+r+r+q+f*",
+   "phrase": "u+n+y+s+ o+e+r+r+q+f*",
+   "forms": [
+    "unysoerrq"
+   ]
+  },
+  {
+   "id": "kaffir",
+   "word": "x+n+s+s+[vh]+e+f*",
+   "forms": [
+    "xnssve",
+    "xnssvef"
+   ]
+  }
+ ],
+ "botLines": {
+  "greet": [
+   "Hi, good luck.",
+   "gl hf",
+   "Hello! Have a good game.",
+   "Evening. Let's play.",
+   "Good luck – you'll need it.",
+   "Hi there."
+  ],
+  "goodPlay": [
+   "Nice one.",
+   "Good find!",
+   "Ooh, well played.",
+   "That's a strong move.",
+   "Didn't see that coming."
+  ],
+  "botBig": [
+   "Ha, got the bonus square.",
+   "That one felt good.",
+   "Sorry, couldn't resist."
+  ],
+  "reply": [
+   "Ha, fair.",
+   "Concentrating…",
+   "Let's see what you've got.",
+   "Thanks!",
+   "Mm-hmm.",
+   "Bold words.",
+   "We'll see."
+  ],
+  "thanks": [
+   "Thanks!",
+   "Cheers.",
+   "Ta."
+  ],
+  "luck": [
+   "You too!",
+   "Thanks, and you.",
+   "Good luck yourself."
+  ],
+  "gg": [
+   "gg",
+   "Good game.",
+   "gg, well played.",
+   "Good game, thanks."
+  ],
+  "win": [
+   "gg – that was close.",
+   "Good game. Rematch?",
+   "Well, that went my way. gg."
+  ],
+  "lose": [
+   "gg, well played.",
+   "You got me. Good game.",
+   "Nicely done. Rematch?"
+  ]
+ }
+}

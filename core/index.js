@@ -13,3 +13,4 @@ export * from './review.js';
 export * from './puzzle.js';
 export * from './economy.js';
 export * from './tutorial.js';
+export * from './chatfilter.js';

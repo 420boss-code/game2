@@ -1,6 +1,7 @@
 // UI layer: routing, rendering and input. All rules, scoring, clocks and bots live in /core.
 import * as E from '../core/index.js';
-import { storage } from './storage.js';
+import { storage, PROGRESS_KEYS } from './storage.js';
+import { pickProvider, pickSupabase } from './online.js';
 import { createMonetization } from './monetization.js';
 import * as Fx from './anim.js';
 
@@ -18,6 +19,7 @@ import * as Fx from './anim.js';
     sessions: { play: null, watch: null, puzzles: null, review: null, tutorial: null }, cur: null, route: 'play',
     sim: { running: false, stop: false },
     tut: null, tutDone: [],
+    online: null, onlineCfg: null, chatCfg: null, filter: null, sent: [],
     econ: null, cat: null, wallet: null, look: { vars: {}, text: {} }, shopPeriod: null,
   };
 
@@ -86,7 +88,11 @@ import * as Fx from './anim.js';
       loadJSON('config/timecontrols.json'),
       loadJSON('config/monetization.json'),
     ]);
-    const [econ, cosmetics, tut] = await Promise.all([loadJSON(m.economy.config), loadJSON(m.economy.cosmetics), loadJSON(m.tutorial)]);
+    const [econ, cosmetics, tut, onlineCfg, chatCfg] = await Promise.all([loadJSON(m.economy.config), loadJSON(m.economy.cosmetics), loadJSON(m.tutorial), loadJSON(m.online), loadJSON(m.chat)]);
+    S.onlineCfg = onlineCfg; S.chatCfg = chatCfg;
+    S.filter = E.compileFilter(chatCfg);
+    S.online = LOADING;
+    if (!storage.get('chatName')) storage.set('chatName', `Player${Math.floor(1000 + Math.random() * 9000)}`);
     S.tut = tut;
     S.tutDone = storage.get('tutorial', []);
     S.econ = econ;
@@ -123,6 +129,10 @@ import * as Fx from './anim.js';
     renderSideMe(); renderLobby(); renderLeaderboard(); renderStore(); renderPrefs(); renderLearn();
     $('sim-mode').innerHTML = Object.values(S.modes).map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
 
+    // An email sign-in link comes back with the session in the address; take it before the router sees it.
+    const sbp = pickSupabase(S.onlineCfg, S.filter, storage);
+    if (sbp && await sbp.handleRedirect(location.hash)) history.replaceState(null, '', `${location.pathname}${location.search}#account`);
+    initOnline(sbp);
     window.addEventListener('hashchange', () => route(location.hash.slice(1)));
     route(location.hash.slice(1) || 'play');
 
@@ -174,7 +184,7 @@ import * as Fx from './anim.js';
 
   // ---------- routing ----------
   function route(name) {
-    const valid = ['play', 'puzzles', 'watch', 'leaderboard', 'store', 'prefs', 'review', 'learn', 'tutorial'];
+    const valid = ['play', 'puzzles', 'watch', 'leaderboard', 'store', 'prefs', 'review', 'learn', 'tutorial', 'account'];
     if (!valid.includes(name)) name = 'play';
     S.route = name;
     document.querySelectorAll('#nav a').forEach((a) => a.setAttribute('aria-current', a.dataset.route === ({ review: 'play', tutorial: 'learn' }[name] || name) ? 'page' : 'false'));
@@ -186,6 +196,7 @@ import * as Fx from './anim.js';
     if (name === 'store') { renderStore(); $('view-store').hidden = false; return; }
     if (name === 'prefs') { $('view-prefs').hidden = false; return; }
     if (name === 'learn') { renderLearn(); $('view-learn').hidden = false; return; }
+    if (name === 'account') { renderAccount(); $('view-account').hidden = false; return; }
     if (!S.dict) { // engine not ready: show the lobby with a loading note
       $('view-lobby').hidden = false; return;
     }
@@ -233,6 +244,8 @@ import * as Fx from './anim.js';
     G.botRatingBefore = bot.rating;
     G.status = humanIdx === 0 ? 'Your move.' : `${esc(bot.name)} to move.`;
     S.sessions.play = G;
+    G.chat = [];
+    if (Math.random() < 0.7) botSay(G, 'greet', 1200 + Math.random() * 1500);
     S.monet.resetPerGame();
     S.settings.tc = tc.id; S.settings.variant = variant; save.settings();
     if (location.hash !== '#play') location.hash = 'play'; else route('play');
@@ -386,6 +399,10 @@ import * as Fx from './anim.js';
     else if (ev.type === 'pass') G.status = `${who} passed.`;
     else if (ev.type === 'time') G.status = `${who} ran out of time.`;
     else if (ev.type === 'resign') G.status = `${who} resigned.`;
+    if (G.kind === 'game' && ev.type === 'play') {
+      if (ev.player === G.humanIdx && ev.score >= 30 && Math.random() < 0.35) botSay(G, 'goodPlay', 1500);
+      else if (ev.player !== G.humanIdx && ev.score >= 50 && Math.random() < 0.3) botSay(G, 'botBig', 900);
+    }
     if (G === S.cur) {
       render(G, true);
     }
@@ -417,6 +434,7 @@ import * as Fx from './anim.js';
       save.me(); save.roster(); save.history(); save.wallet();
       renderSideMe();
       G.status = out === 1 ? 'You won.' : out === 0 ? `${esc(bot.name)} won.` : 'Draw.';
+      if (Math.random() < 0.85) botSay(G, out === 1 ? 'lose' : out === 0 ? 'win' : 'gg', 1200);
       if (G === S.cur) render(G, false);
       await S.monet.onGameEnd();
     } else if (G.kind === 'watch') {
@@ -488,7 +506,7 @@ import * as Fx from './anim.js';
   }
 
   function render(G, animate) {
-    renderHead(G); renderBars(G); renderBoard(G, animate); renderRack(G); renderMoves(G); renderResult(G); renderPuzzleBox(G); renderLesson(G); renderControls(G);
+    renderHead(G); renderBars(G); renderBoard(G, animate); renderRack(G); renderMoves(G); renderResult(G); renderPuzzleBox(G); renderLesson(G); renderGameChat(G); renderControls(G);
     $('review-nav').hidden = !(G.game.over || G.kind === 'review');
     $('status').innerHTML = S.loading || G.status;
   }
@@ -684,7 +702,9 @@ import * as Fx from './anim.js';
     const r = S.me.ratings;
     $('coin-chip').innerHTML = coinsHTML(S.wallet.coins);
     $('coin-chip').title = `${S.wallet.coins} ${S.econ.currency.name}`;
-    $('side-me').innerHTML = `<b>${myName()}</b>${['bullet', 'blitz', 'rapid', 'puzzle'].map((c) => `<div class="rr"><span>${S.tcs.categories[c]}</span><span>${r[c]}</span></div>`).join('')}`;
+    const st = S.online?.status?.() || {};
+    const acct = S.online && S.online.kind !== 'none' && S.online.kind !== 'loading' ? `<a class="side-acct" href="#account">${st.signedIn ? esc(st.email || st.name || 'Signed in') : 'Sign in'}</a>` : '';
+    $('side-me').innerHTML = `<b>${myName()}</b>${acct}${['bullet', 'blitz', 'rapid', 'puzzle'].map((c) => `<div class="rr"><span>${S.tcs.categories[c]}</span><span>${r[c]}</span></div>`).join('')}`;
   }
 
   function renderLobby() {
@@ -867,6 +887,191 @@ import * as Fx from './anim.js';
     $('skin-list').innerHTML = opts + `<button class="opt" data-id="auto" aria-pressed="false"><div class="skin-prev" style="grid-template-columns:1fr 1fr"><div style="background:${S.skins.midnight.tokens.bg}"></div><div style="background:${S.skins.daylight.tokens.bg}"></div></div><div><div class="tn">System</div><div class="tp">Follows your device setting.</div></div></button>`;
     applySkin(S.settings.skin);
   }
+
+  // ---------- online: account, cloud save, chat ----------
+  const LOADING = { kind: 'loading', status: () => ({ signedIn: false, canSync: false, canChat: false, canRead: false, note: '' }), loadSave: async () => null, writeSave: async () => false, subscribeChat: () => () => {}, postChat: async () => ({ ok: false }) };
+  const chatName = () => storage.get('chatName') || 'Player';
+  async function initOnline(sbp) {
+    S.online = sbp || (await pickProvider(S.onlineCfg, S.filter, storage));
+    S.online.onChange?.(() => { renderAccount(); renderSideMe(); startLobbyChat(); maybeSync(); });
+    renderAccount(); renderSideMe(); startLobbyChat(); maybeSync();
+  }
+
+  // Cloud save: optional, and only while signed in. The newer copy wins: the account's when this device
+  // has not saved since, otherwise this device's, which is then written back.
+  let syncTimer = null, unsyncListen = null;
+  async function pushSave() { if (await S.online.writeSave(storage.snapshot())) storage.set('cloudSyncedAt', Date.now()); }
+  async function maybeSync() {
+    const st = S.online.status();
+    if (!storage.get('cloudSync') || !st.signedIn || !st.canSync) { unsyncListen?.(); unsyncListen = null; return; }
+    if (unsyncListen) return;
+    const remote = await S.online.loadSave().catch(() => null);
+    if (remote?.data && (remote.updatedAt || 0) > storage.get('cloudSyncedAt', 0)) { storage.restore(remote.data); storage.set('cloudSyncedAt', Date.now()); reloadProgress(); toast('Progress loaded from your account.'); }
+    else await pushSave();
+    unsyncListen = storage.onChange((k) => { if (PROGRESS_KEYS.includes(k)) { clearTimeout(syncTimer); syncTimer = setTimeout(pushSave, 3000); } });
+  }
+  async function setCloudSync(on) {
+    if (!on) { storage.set('cloudSync', false); unsyncListen?.(); unsyncListen = null; renderAccount(); return; }
+    const remote = await S.online.loadSave().catch(() => null);
+    if (remote?.data) {
+      const when = remote.updatedAt ? new Date(remote.updatedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'earlier';
+      const load = await confirmBox('Progress found on your account', `<p>Your account has progress saved on ${esc(when)}. Load it here? That replaces the ratings, coins, items and history on this device.</p><p>Choose Cancel to keep this device's progress and save it to your account instead.</p>`, 'Load it');
+      if (load) { storage.restore(remote.data); reloadProgress(); }
+      else await pushSave();
+    }
+    storage.set('cloudSync', true);
+    storage.set('cloudSyncedAt', Date.now());
+    if (!remote?.data) await pushSave();
+    unsyncListen?.(); unsyncListen = null;
+    await maybeSync();
+    renderAccount();
+  }
+  function reloadProgress() {
+    const me = storage.get('me') || {};
+    S.me = { ratings: {}, games: {}, wins: 0, losses: 0, draws: 0, ...me };
+    for (const c of CATS) { S.me.ratings[c] ??= 1200; S.me.games[c] ??= 0; }
+    S.wallet = E.normaliseWallet(storage.get('wallet'));
+    S.history = storage.get('history', []);
+    S.tutDone = storage.get('tutorial', []);
+    S.roster = storage.get('roster') || S.roster;
+    S.settings = { ...S.settings, ...storage.get('settings', {}) };
+    paint(); renderSideMe(); renderLobby(); renderLeaderboard(); renderLearn(); renderStore();
+  }
+
+  function renderAccount() {
+    const o = S.online || LOADING, st = o.status(), el = $('account-body');
+    if (!el) return;
+    let html = '';
+    if (o.kind === 'loading') html = '<div class="card"><p class="tp">Checking for online services…</p></div>';
+    else if (o.kind === 'none') html = '<div class="card"><p>Accounts are not set up on this copy of the game. Everything works without one: your progress is saved in this browser.</p></div>';
+    else if (o.kind === 'artifact') {
+      html = st.signedIn
+        ? `<div class="card acct"><div><div class="tp">Signed in with your Claude account</div><div class="acct-id">${esc(st.name || 'You')}</div>${st.email ? `<div class="tp">${esc(st.email)}</div>` : ''}</div></div>`
+        : '<div class="card"><p>Sign in to claude.ai to use your account here.</p></div>';
+    } else if (o.kind === 'supabase') {
+      html = st.signedIn
+        ? `<div class="card acct"><div><div class="tp">Signed in</div><div class="acct-id">${esc(st.email)}</div></div><button class="btn" data-acct="signout">Sign out</button></div>`
+        : `<form class="card acct-form" id="acct-form" novalidate>
+            <label>Email<input type="email" id="acct-email" autocomplete="email" required></label>
+            <button class="btn primary" data-acct="link">Email me a sign-in link</button>
+            <details><summary>Use a password instead</summary>
+              <label>Password<input type="password" id="acct-pw" minlength="8" autocomplete="current-password"></label>
+              <div class="row-btns"><button class="btn" data-acct="pw">Sign in</button><button class="btn" data-acct="signup">Create account</button></div>
+            </details>
+            <p class="acct-msg" id="acct-msg" role="status"></p></form>`;
+    }
+    if (st.signedIn) {
+      html += `<h2 class="sec">Cloud save</h2><div class="card toggles"><label class="toggle"><input type="checkbox" id="opt-sync" ${storage.get('cloudSync') && st.canSync ? 'checked' : ''} ${st.canSync ? '' : 'disabled'}><span>Save progress to my account<small>Ratings, coins, items, game history and tutorial progress follow you to any device where you sign in.${st.canSync ? '' : ' Not available at your access level here.'}</small></span></label></div>`;
+    }
+    html += `<h2 class="sec">Chat name</h2><form class="card name-form" id="name-form"><input id="chat-name" maxlength="24" value="${esc(chatName())}" aria-label="Chat name"><button class="btn">Save</button><p class="acct-msg" id="name-msg" role="status"></p></form>`;
+    if (st.note) html += `<p class="tp">${esc(st.note)}</p>`;
+    html += '<p class="tp">Signing in is optional. Your email address is never shown to other players: in chat you appear under your chat name. Chat blocks racial slurs; ordinary swearing is allowed.</p>';
+    el.innerHTML = html;
+  }
+  $('account-body').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-acct]');
+    if (!b) return;
+    e.preventDefault();
+    const o = S.online, msg = (t, bad = false) => { const m = $('acct-msg'); if (m) { m.textContent = t; m.classList.toggle('err', bad); } };
+    const email = $('acct-email')?.value.trim(), pw = $('acct-pw')?.value || '';
+    const act = b.dataset.acct;
+    if (act !== 'signout' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || '')) { msg('Enter a valid email address.', true); return; }
+    if ((act === 'pw' || act === 'signup') && pw.length < 8) { msg('Passwords need at least 8 characters.', true); return; }
+    b.disabled = true;
+    try {
+      if (act === 'link') { await o.signInLink(email); msg(`Check ${email} for a sign-in link. It brings you back here signed in.`); }
+      if (act === 'pw') await o.signInPassword(email, pw);
+      if (act === 'signup') { const r = await o.signUp(email, pw); if (r.confirm) msg(`Account created. Confirm it from the email sent to ${email}, then sign in.`); }
+      if (act === 'signout') { storage.set('cloudSync', false); await o.signOut(); }
+    } catch (err) { msg(err.message || 'Something went wrong.', true); }
+    b.disabled = false;
+  });
+  $('account-body').addEventListener('change', (e) => { if (e.target.id === 'opt-sync') setCloudSync(e.target.checked); });
+  $('account-body').addEventListener('submit', (e) => {
+    if (e.target.id !== 'name-form') return;
+    e.preventDefault();
+    const name = $('chat-name').value.replace(/\s+/g, ' ').trim(), m = $('name-msg');
+    const ok = name.length >= 2 && E.checkMessage(name, S.filter).ok;
+    m.textContent = ok ? 'Saved.' : name.length < 2 ? 'Use at least 2 characters.' : 'That name is not allowed.';
+    m.classList.toggle('err', !ok);
+    if (ok) { storage.set('chatName', name); startLobbyChat(); }
+  });
+
+  // Every message is checked before it is sent (and again on the server where there is one).
+  function vet(text) {
+    const r = E.checkMessage(text, S.filter);
+    if (!r.ok) return { ok: false, error: r.reason === 'slur' ? 'Not sent: that message contains a racial slur. Swearing is fine; slurs are not.' : r.reason === 'too-long' ? `Messages can be up to ${S.filter.maxLength} characters.` : '' };
+    const { messages, perSeconds } = S.chatCfg.rateLimit;
+    S.sent = S.sent.filter((t) => now() - t < perSeconds * 1000);
+    if (S.sent.length >= messages) return { ok: false, error: 'Slow down a little: too many messages at once.' };
+    S.sent.push(now());
+    return { ok: true };
+  }
+  function renderChatLog(el, msgs) {
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    el.innerHTML = msgs.map((m) => `<div class="cm${m.mine ? ' mine' : ''}${m.bot ? ' bot' : ''}"><b>${esc(m.name)}</b> <span>${esc(m.text)}</span></div>`).join('');
+    if (atBottom) el.scrollTop = el.scrollHeight;
+  }
+  const chatError = (id, text) => { const el = $(id); el.textContent = text; el.hidden = !text; };
+
+  let lobbyUnsub = null;
+  function startLobbyChat() {
+    lobbyUnsub?.(); lobbyUnsub = null;
+    const st = S.online.status(), card = $('lobby-chat');
+    card.hidden = !S.onlineCfg.chat.lobbyEnabled || !st.canRead;
+    if (card.hidden) return;
+    $('lobby-form').hidden = !st.canChat;
+    $('lobby-who').innerHTML = st.canChat ? `Posting as <a href="#account">${esc(chatName())}</a>` : esc(st.note);
+    lobbyUnsub = S.online.subscribeChat((msgs) => {
+      if (!msgs) { chatError('lobby-err', 'Chat cannot be reached right now.'); return; }
+      chatError('lobby-err', '');
+      renderChatLog($('lobby-log'), msgs);
+    });
+  }
+  $('lobby-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('lobby-input'), text = input.value.trim();
+    if (!text) return;
+    const v = vet(text);
+    if (!v.ok) { chatError('lobby-err', v.error); return; }
+    chatError('lobby-err', '');
+    input.value = '';
+    const res = await S.online.postChat(chatName(), text, S.chatCfg.historyPerPerson);
+    if (!res.ok) { chatError('lobby-err', res.error || 'Not sent.'); input.value = text; }
+  });
+
+  // In-game chat with the bot opponent. Bots answer with a few stock lines.
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  function botSay(G, kind, delay = 1000) {
+    const lines = S.chatCfg.botLines[kind];
+    if (!lines || !S.onlineCfg.chat.gameChatEnabled) return;
+    setTimeout(() => {
+      if (S.sessions.play !== G) return;
+      const bot = G.bots[1 - G.humanIdx];
+      G.chat.push({ name: bot.name, text: pick(lines), bot: true });
+      if (G === S.cur) renderGameChat(G);
+    }, delay);
+  }
+  function renderGameChat(G) {
+    const box = $('game-chat');
+    box.hidden = !(G.kind === 'game' && S.onlineCfg?.chat.gameChatEnabled);
+    if (box.hidden) return;
+    renderChatLog($('game-log'), G.chat || []);
+  }
+  $('game-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const G = S.cur, input = $('game-input'), text = input.value.trim();
+    if (!G || G.kind !== 'game' || !text) return;
+    const v = vet(text);
+    if (!v.ok) { chatError('game-err', v.error); return; }
+    chatError('game-err', '');
+    input.value = '';
+    G.chat.push({ name: 'You', text, mine: true });
+    renderGameChat(G);
+    const t = text.toLowerCase();
+    const kind = /\bgg\b|good game/.test(t) ? 'gg' : /\bgl\b|good luck|\bglhf\b/.test(t) ? 'luck' : /thank|cheers|\bty\b|\bta\b/.test(t) ? 'thanks' : Math.random() < 0.5 ? 'reply' : null;
+    if (kind) botSay(G, kind, 1000 + Math.random() * 2000);
+  });
 
   // ---------- learn: tutorial list and rule book ----------
   function renderLearn() {

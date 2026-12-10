@@ -1,0 +1,6 @@
+{
+  "_note": "Optional sign-in, cloud saves and lobby chat. 'artifact' uses the Claude account of whoever opens the page on claude.ai (works for the owner and invited editors). 'supabase' uses email sign-in and a hosted database: fill in url and anonKey after running supabase/schema.sql and deploying supabase/functions/post-message. 'auto' picks supabase when it is configured, otherwise the artifact services when they are available, otherwise none. Playing without signing in always works.",
+  "provider": "auto",
+  "supabase": { "url": "", "anonKey": "", "chatFunction": "post-message", "pollSeconds": 4 },
+  "chat": { "lobbyEnabled": true, "gameChatEnabled": true, "showMessages": 60 }
+}

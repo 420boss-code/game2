@@ -43,5 +43,7 @@
     "config": "config/economy.json",
     "cosmetics": "config/cosmetics.json"
   },
-  "tutorial": "config/tutorial.json"
+  "tutorial": "config/tutorial.json",
+  "online": "config/online.json",
+  "chat": "config/chat.json"
 }
